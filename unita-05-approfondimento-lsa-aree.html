@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Approfondimento 5A: leggere le Link State Advertisement (LSA) di Open Shortest Path First (OSPF) su tre router, un tipo alla volta, con output reali di laboratorio.">
+  <title>Approfondimento 5A — LSA e aree: leggere il database OSPF</title>
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("network-academy-theme");
+      if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="assets/corso.css?v=3">
+  <link rel="stylesheet" href="assets/unita-05.css?v=5">
+  <link rel="stylesheet" href="assets/unita-05a.css?v=1">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">5A</span> NETWORKING ACADEMY</div>
+      <div class="topbar-tools">
+        <div class="progress" style="--progress: 42.9%">APPROFONDIMENTO 5A<span class="progress-topic"> · LSA E AREE</span></div>
+        <label class="theme-switch" for="themeToggle">
+          <span class="theme-icon" aria-hidden="true">☼</span><span class="theme-label">Tema</span>
+          <input id="themeToggle" type="checkbox" role="switch" aria-label="Attiva il tema chiaro" aria-checked="false">
+          <span class="switch-track" aria-hidden="true"><span></span></span><span class="theme-current" id="themeCurrent">Scuro</span>
+        </label>
+      </div>
+    </header>
+
+    <div class="hero">
+      <div>
+        <p class="kicker">Approfondimento 5A · control plane <span class="draft">FACOLTATIVO</span></p>
+        <h1>Leggere le LSA <span>sul router.</span></h1>
+        <p class="hero-lead"><strong>Domanda guida:</strong> davanti a <code>show ip ospf database</code>, come si riconosce chi ha scritto ogni riga, fin dove arriva e quale rotta produce?</p>
+        <div class="learning-strip"><span><b>Prerequisito</b> <a href="unita-05-ospf.html">Unità 5</a></span><span><b>Obiettivo</b> Spiegare e riconoscere ogni tipo di LSA</span><span><b>Poi</b> <a href="unita-06-mpls.html">Unità 6</a></span></div>
+      </div>
+      <div class="u5a-families" role="img" aria-label="Tipi di LSA raggruppati: 1 e 2 dentro l’area, 3 fra le aree, 5 e 4 per le reti esterne, 7 nelle NSSA, 9, 10 e 11 opaque">
+        <div class="accent-cyan"><b>1 · 2</b><span><strong>Dentro l’area</strong>router, collegamenti, segmenti</span></div>
+        <div class="accent-purple"><b>3</b><span><strong>Fra le aree</strong>un prefisso e un costo</span></div>
+        <div class="accent-amber"><b>5 · 4</b><span><strong>Dall’esterno</strong>la rete importata e chi l’ha importata</span></div>
+        <div class="accent-green"><b>7</b><span><strong>Dall’esterno, in una NSSA</strong>poi tradotta in tipo 5</span></div>
+        <div class="accent-coral"><b>9–11</b><span><strong>Opaque</strong>dati aggiuntivi, per esempio il Segment Routing</span></div>
+        <p class="figure-note"><strong>Legenda:</strong> LSA = Link State Advertisement; NSSA = Not-So-Stubby Area.</p>
+      </div>
+    </div>
+
+    <nav class="quick-nav" aria-label="Indice dell’approfondimento">
+      <a href="#scenario">Scenario</a><a href="#database">Database</a><a href="#lsa1">LSA 1</a><a href="#lsa2">LSA 2</a><a href="#costo">Rotte e costo</a><a href="#guasto">Guasto reale</a>
+      <a href="#lsa3">LSA 3</a><a href="#lsa5">LSA 5 e 4</a><a href="#tipi-area">Aree e LSA 7</a><a href="#segui">Segui una rete</a><a href="#opaque">Opaque e OSPFv3</a><a href="#aree-reali">Aree reali</a><a href="#glossario">Glossario</a><a href="#verifica">Verifica</a>
+    </nav>
+
+    <main>
+      <section id="scenario" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>01</p></div><div class="section-copy"><h5 class="section-kicker">Lo scenario</h5><h2>Tre router, tre aree e una rete esterna</h2><div class="section-intro"><p>Open Shortest Path First (OSPF) lavora qui nel core di un piccolo provider. I router Provider Edge (PE) e il router Provider (P) condividono l’area 0. Le aree 1 e 2 nascono da un’interfaccia Loopback su ciascun PE. Ogni passo aggiunge una configurazione e fa comparire un nuovo tipo di Link State Advertisement (LSA).</p></div></div></div>
+<div class="figure">
+  <div class="figure-title"><strong>La rete di laboratorio</strong><span>PE1 e PE2 stanno in due aree nello stesso tempo</span></div>
+  <svg class="u5a-topo" viewBox="0 0 1000 356" role="img" aria-label="CE1 collegato a PE1, PE1 a P, P a PE2, PE2 a CE2. PE1, P e PE2 sono in area 0. PE1 ha anche la Loopback10 10.10.1.0/24 in area 1, PE2 la Loopback10 10.10.2.0/24 in area 2. PE2 importa la rete esterna 198.51.100.0/24.">
+    <rect class="area a0" x="230" y="150" width="540" height="146" rx="18"/>
+    <rect class="area a1" x="210" y="22" width="180" height="222" rx="18"/>
+    <rect class="area a2" x="610" y="22" width="180" height="222" rx="18"/>
+    <text class="t1" x="300" y="46">AREA 1</text><text class="t0" x="500" y="282">AREA 0</text><text class="t2" x="700" y="46">AREA 2</text>
+    <line class="vrf" x1="90" y1="200" x2="268" y2="200"/><line x1="332" y1="200" x2="468" y2="200"/><line x1="532" y1="200" x2="668" y2="200"/><line class="vrf" x1="732" y1="200" x2="910" y2="200"/>
+    <line x1="300" y1="106" x2="300" y2="168"/><line x1="700" y1="106" x2="700" y2="168"/>
+    <line class="imported" x1="726" y1="181" x2="868" y2="98"/>
+    <circle cx="60" cy="200" r="30"/><circle class="abr" cx="300" cy="200" r="32"/><circle cx="500" cy="200" r="32"/><circle class="abr" cx="700" cy="200" r="32"/><circle cx="940" cy="200" r="30"/>
+    <text class="name" x="60" y="205">CE1</text><text class="name" x="300" y="205">PE1</text><text class="name" x="500" y="205">P</text><text class="name" x="700" y="205">PE2</text><text class="name" x="940" y="205">CE2</text>
+    <text x="300" y="76">Loopback10</text><text x="300" y="96">10.10.1.0/24</text>
+    <text x="700" y="76">Loopback10</text><text x="700" y="96">10.10.2.0/24</text>
+    <text class="text" x="895" y="66">RETE ESTERNA</text><text x="895" y="88">198.51.100.0/24</text>
+    <text x="400" y="264">10.1.12.0/24</text><text x="600" y="264">10.1.23.0/24</text>
+    <text x="300" y="320">10.0.0.1 · ABR</text><text x="500" y="320">10.0.0.2</text><text x="700" y="320">10.0.0.3 · ABR e ASBR</text>
+    <text x="150" y="186">VRF</text><text x="850" y="226">VRF</text>
+    <text x="500" y="346">router ID, uguale all’indirizzo della Loopback0</text>
+  </svg>
+  <p class="figure-note"><strong>Legenda:</strong> CE = Customer Edge; PE = Provider Edge; P = Provider; ABR = Area Border Router, router fra due aree; ASBR = Autonomous System Boundary Router, router che importa reti esterne; VRF = Virtual Routing and Forwarding. I collegamenti verso i CE stanno nella VRF del cliente e non fanno parte di questo OSPF.</p>
+</div>
+<div class="u5-scroll"><table><thead><tr><th>Passo</th><th>Che cosa cambia</th><th>LSA da osservare</th><th>Stato</th></tr></thead><tbody>
+<tr><td><strong>1</strong></td><td>Nulla: si osserva</td><td>1</td><td>Output reale</td></tr>
+<tr><td><strong>2</strong></td><td>Collegamento PE1–P da point-to-point a broadcast</td><td>2</td><td>Output reale</td></tr>
+<tr><td><strong>3</strong></td><td>Loopback10 in area 1 su PE1 e in area 2 su PE2</td><td>3</td><td>Risultato atteso</td></tr>
+<tr><td><strong>4</strong></td><td>PE2 importa una rete esterna</td><td>5 e 4</td><td>Risultato atteso</td></tr>
+<tr><td><strong>5</strong></td><td>Area 1 stub, poi totally stubby</td><td>spariscono 4 e 5, poi i 3</td><td>Risultato atteso</td></tr>
+<tr><td><strong>6</strong></td><td>Area 2 Not-So-Stubby Area (NSSA)</td><td>7</td><td>Risultato atteso</td></tr>
+<tr><td><strong>7 e 8</strong></td><td>Segment Routing; OSPFv3</td><td>10; 8 e 9 di OSPFv3</td><td>Risultato atteso</td></tr>
+</tbody></table></div>
+<div class="callout"><p><strong>Che cosa è reale e che cosa no.</strong> Gli output dei passi 1 e 2 sono stati raccolti il 22 dicembre 2026 su router Cisco IOS XE 17.18 (PE1) e IOS XR (P). I passi 3–8 non sono ancora stati provati: qui trovi la configurazione e che cosa cercare, senza output inventati.</p></div>
+<h3>Corrispondenza con il resto del corso</h3>
+<p>Gli indirizzi sono quelli del laboratorio, perché gli output non vanno alterati. I ruoli sono gli stessi del piano comune del percorso.</p>
+<div class="u5-scroll"><table><thead><tr><th>Ruolo</th><th>Nel corso</th><th>In questo laboratorio</th></tr></thead><tbody>
+<tr><td><strong>PE di ingresso</strong></td><td>PE-A <code>192.0.2.1</code></td><td>PE1 <code>10.0.0.1</code></td></tr>
+<tr><td><strong>Core</strong></td><td>P1 e P2, reti <code>203.0.113.0/30</code> e seguenti</td><td>Un solo P <code>10.0.0.2</code>, reti <code>10.1.12.0/24</code> e <code>10.1.23.0/24</code></td></tr>
+<tr><td><strong>PE di uscita</strong></td><td>PE-B <code>192.0.2.2</code></td><td>PE2 <code>10.0.0.3</code></td></tr>
+</tbody></table></div>
+      </section>
+
+      <section id="database" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>02</p></div><div class="section-copy"><h5 class="section-kicker">Il database in una schermata</h5><h2>Una riga per ogni Link State Advertisement (LSA)</h2><div class="section-intro"><p>Il comando <code>show ip ospf database</code> non mostra le rotte: elenca le intestazioni delle LSA conservate nella Link State Database (LSDB). Ogni sezione raccoglie un tipo di LSA di una sola area.</p></div></div></div>
+<p class="u5a-src real">Output reale · PE1, passo 1, tutti i collegamenti point-to-point</p><pre class="u5a-cli"><code><span class="prompt">PE1#</span> show ip ospf database
+
+Link ID         ADV Router      Age         Seq#       Checksum Link count
+10.0.0.1        10.0.0.1        273         0x80000010 0x00F59E 3
+10.0.0.2        10.0.0.2        273         0x80000004 0x00BD7E 5
+10.0.0.3        10.0.0.3        275         0x80000010 0x009ED7 3</code></pre><div class="u5-scroll"><table><thead><tr><th>Colonna</th><th>Che cosa dice</th><th>In questo output</th></tr></thead><tbody>
+<tr><td><strong>Link ID</strong></td><td>Il Link State ID: l’oggetto descritto. Nel tipo 1 è il router ID di chi scrive</td><td>I tre router dell’area</td></tr>
+<tr><td><strong>ADV Router</strong></td><td>L’Advertising Router: chi ha scritto la LSA</td><td>Uguale al Link ID, perché sono LSA di tipo 1</td></tr>
+<tr><td><strong>Age</strong></td><td>Secondi trascorsi dall’origine</td><td>Circa 4 minuti e mezzo; il rinnovo arriva a 30 minuti</td></tr>
+<tr><td><strong>Seq#</strong></td><td>Numero di versione, in esadecimale</td><td><code>0x80000010</code> è la sedicesima versione: si parte da <code>0x80000001</code></td></tr>
+<tr><td><strong>Checksum</strong></td><td>Controllo del contenuto</td><td>Diverso per ogni LSA</td></tr>
+<tr><td><strong>Link count</strong></td><td>Voci contenute nella LSA; c’è solo nel tipo 1</td><td>5 per il P, 3 per ciascun PE</td></tr>
+</tbody></table></div>
+<p>Tre righe, tre router: ogni router scrive <strong>una sola LSA 1 per area</strong>. Non c’è una sezione per il tipo 2, perché nessun collegamento ha un Designated Router (DR).</p>
+<h3>Gli stessi comandi su IOS XE e IOS XR</h3>
+<div class="u5-scroll"><table><thead><tr><th>Che cosa si vuole vedere</th><th>PE1 e PE2 · IOS XE</th><th>P · IOS XR</th></tr></thead><tbody>
+<tr><td>Vicini</td><td><code>show ip ospf neighbor</code></td><td><code>show ospf neighbor</code></td></tr>
+<tr><td>Database</td><td><code>show ip ospf database</code></td><td><code>show ospf database</code></td></tr>
+<tr><td>Rotte da OSPF</td><td><code>show ip route ospf</code></td><td><code>show route ospf</code></td></tr>
+</tbody></table></div>
+      </section>
+
+      <section id="lsa1" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>03</p></div><div class="section-copy"><h5 class="section-kicker">LSA 1 · Router</h5><h2>Ogni router descrive se stesso</h2><div class="section-intro"><p>La Link State Advertisement (LSA) di tipo 1 è la carta d’identità di un router: elenca i suoi collegamenti e il costo per uscirne. Qui PE1 apre quella scritta dal P.</p></div></div></div>
+<p class="u5a-src real">Output reale · PE1, prima del passo 2</p><div class="u5a-split"><pre class="u5a-cli"><code><span class="prompt">PE1#</span> show ip ospf database router 10.0.0.2
+
+            OSPF Router with ID (10.0.0.1) (Process ID 1)
+
+                Router Link States (Area 0)
+
+  LS age: 1503
+  Options: (No TOS-capability, DC)
+  LS Type: Router Links
+  Link State ID: 10.0.0.2
+  Advertising Router: 10.0.0.2
+  LS Seq Number: 80000008
+  Checksum: 0xB582
+  Length: 84
+  Number of Links: 5
+
+    Link connected to: a <mark>Stub Network</mark>
+     (Link ID) Network/subnet number: 10.0.0.2
+     (Link Data) Network Mask: 255.255.255.255
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 1
+
+    Link connected to: <mark>another Router (point-to-point)</mark>
+     (Link ID) Neighboring Router ID: 10.0.0.1
+     (Link Data) Router Interface address: 10.1.12.2
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 1
+
+    Link connected to: a <mark>Stub Network</mark>
+     (Link ID) Network/subnet number: 10.1.12.0
+     (Link Data) Network Mask: 255.255.255.0
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 1
+
+    Link connected to: <mark>another Router (point-to-point)</mark>
+     (Link ID) Neighboring Router ID: 10.0.0.3
+     (Link Data) Router Interface address: 10.1.23.2
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 1
+
+    Link connected to: a <mark>Stub Network</mark>
+     (Link ID) Network/subnet number: 10.1.23.0
+     (Link Data) Network Mask: 255.255.255.0
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 1</code></pre><div><div class="u5-scroll"><table><thead><tr><th>Riga</th><th>Significato</th></tr></thead><tbody>
+<tr><td><code>Router with ID (10.0.0.1)</code></td><td>Il router su cui si legge: PE1. Non è l’autore della LSA</td></tr>
+<tr><td><code>Router Link States (Area 0)</code></td><td>LSA di tipo 1, database dell’area 0</td></tr>
+<tr><td><code>LS age: 1503</code></td><td>Circa 25 minuti: il rinnovo è vicino</td></tr>
+<tr><td><code>Link State ID</code> e <code>Advertising Router</code></td><td>Uguali nel tipo 1: il P descrive se stesso</td></tr>
+<tr><td><code>LS Seq Number: 80000008</code></td><td>Ottava versione di questa LSA</td></tr>
+<tr><td><code>Length: 84</code></td><td>24 byte fissi più 12 per ognuno dei 5 link</td></tr>
+<tr><td><code>another Router (point-to-point)</code></td><td>Un vicino, indicato con il suo router ID</td></tr>
+<tr><td><code>Stub Network</code></td><td>Un prefisso da raggiungere, non da attraversare</td></tr>
+<tr><td><code>TOS 0 Metrics: 1</code></td><td>Il costo per uscire da quell’interfaccia</td></tr>
+</tbody></table></div></div></div>
+<h3>Perché tre interfacce danno cinque link</h3>
+<p>Un collegamento point-to-point produce due voci distinte: una dice <strong>chi</strong> c’è dall’altra parte, l’altra dice <strong>quale prefisso</strong> usa il collegamento.</p>
+<div class="u5-scroll"><table><thead><tr><th>Interfaccia del P</th><th>Voci nella LSA</th><th>Quante</th></tr></thead><tbody>
+<tr><td>Loopback0</td><td>Stub Network <code>10.0.0.2/32</code></td><td>1</td></tr>
+<tr><td>Verso PE1</td><td>Router <code>10.0.0.1</code> e Stub Network <code>10.1.12.0/24</code></td><td>2</td></tr>
+<tr><td>Verso PE2</td><td>Router <code>10.0.0.3</code> e Stub Network <code>10.1.23.0/24</code></td><td>2</td></tr>
+<tr><td><strong>Totale</strong></td><td></td><td><strong>5</strong></td></tr>
+</tbody></table></div><div class="callout"><p><strong><code>Stub Network</code> non è un’area stub.</strong> È una foglia dell’albero: il calcolo ci arriva ma non ci passa attraverso. La rete <code>10.1.12.0/24</code> è una Stub Network anche se dall’altra parte c’è PE1, perché il passaggio verso PE1 è già descritto dalla voce point-to-point.</p></div>
+<h3>La stessa LSA in tre versioni</h3>
+<p>Le tre letture fatte in laboratorio mostrano la LSA del P mentre invecchia e viene riscritta. L’identità resta la stessa: tipo 1, Link ID e Advertising Router <code>10.0.0.2</code>.</p>
+<div class="u5-scroll"><table><thead><tr><th>Lettura</th><th>Sequenza</th><th>Checksum</th><th>Link</th><th>Che cosa è cambiato</th></tr></thead><tbody>
+<tr><td>Passo 1</td><td><code>80000004</code></td><td><code>0xBD7E</code></td><td>5</td><td>—</td></tr>
+<tr><td>Prima del passo 2</td><td><code>80000008</code></td><td><code>0xB582</code></td><td>5</td><td>Stesso numero di link, quattro versioni più avanti</td></tr>
+<tr><td>Dopo il passo 2</td><td><code>8000000D</code></td><td><code>0x1B31</code></td><td>4</td><td>Il collegamento verso PE1 è diventato broadcast</td></tr>
+</tbody></table></div><div class="callout"><p><strong>La sequenza da sola non dice il motivo.</strong> Cresce per un cambiamento, per una variazione poi rientrata o per il semplice rinnovo. Per sapere che cosa è cambiato bisogna aprire la LSA e confrontare i link.</p></div>
+      </section>
+
+      <section id="lsa2" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>04</p></div><div class="section-copy"><h5 class="section-kicker">LSA 2 · Network</h5><h2>Il segmento ha un portavoce</h2><div class="section-intro"><p>Quando il collegamento PE1–P diventa broadcast, i due router eleggono un Designated Router (DR). Il DR scrive una Link State Advertisement (LSA) di tipo 2 per conto del segmento.</p></div></div></div>
+<h3>La modifica, sui due lati</h3>
+<div class="u5a-split"><div><pre class="u5a-cli"><code><span class="prompt">PE1</span> · IOS XE
+interface Ethernet0/1
+ no ip ospf network point-to-point</code></pre></div><div><pre class="u5a-cli"><code><span class="prompt">P</span> · IOS XR
+router ospf 1
+ area 0
+  interface GigabitEthernet0/0/0/0
+   no network point-to-point
+commit</code></pre></div></div>
+<p>Togliere <code>point-to-point</code> riporta l’interfaccia Ethernet al tipo predefinito, broadcast. L’elezione del DR richiede circa 40 secondi di attesa. Se si modifica un lato solo, si ottiene il guasto della <a href="#guasto">sezione 6</a>.</p>
+<p class="u5a-src real">Output reale · PE1, passo 2, parti utili</p><pre class="u5a-cli"><code>Neighbor ID     Pri   State           Dead Time   Address         Interface
+10.0.0.2          1   <mark>FULL/DR</mark>         00:00:32    10.1.12.2       Ethernet0/1</code></pre><pre class="u5a-cli"><code>                Router Link States (Area 0)
+
+Link ID         ADV Router      Age         Seq#       Checksum Link count
+10.0.0.1        10.0.0.1        219         0x8000001A 0x00EFBD 2
+10.0.0.2        10.0.0.2        229         0x8000000D 0x001B31 4
+10.0.0.3        10.0.0.3        865         0x80000015 0x0094DC 3
+
+                <mark>Net Link States (Area 0)</mark>
+
+Link ID         ADV Router      Age         Seq#       Checksum
+10.1.12.2       10.0.0.2        229         0x80000003 0x00E813</code></pre><div class="u5-scroll"><table><thead><tr><th>Che cosa si nota</th><th>Perché</th></tr></thead><tbody>
+<tr><td>Compare la sezione <code>Net Link States</code></td><td>È il tipo 2: esiste solo dove c’è un DR</td></tr>
+<tr><td>Il Link ID è <code>10.1.12.2</code></td><td>È l’<strong>indirizzo dell’interfaccia</strong> del DR sul segmento, non il suo router ID</td></tr>
+<tr><td>L’ADV Router è <code>10.0.0.2</code></td><td>Il DR è il P, e qui compare il suo router ID</td></tr>
+<tr><td>I link scendono da 3, 5, 3 a 2, 4, 3</td><td>Su PE1 e sul P le due voci del point-to-point diventano una sola, che rimanda al segmento</td></tr>
+<tr><td>PE2 resta a 3</td><td>Il collegamento P–PE2 è ancora point-to-point e non genera una LSA 2</td></tr>
+</tbody></table></div><pre class="u5a-cli"><code><span class="prompt">PE1#</span> show ip ospf database network
+
+  LS Type: Network Links
+  Link State ID: 10.1.12.2 (address of Designated Router)
+  Advertising Router: 10.0.0.2
+  LS Seq Number: 80000003
+  Length: 32
+  Network Mask: /24
+        Attached Router: 10.0.0.1
+        Attached Router: 10.0.0.2</code></pre>
+<p>La LSA 2 fornisce due informazioni. Link State ID e maschera danno il prefisso, <code>10.1.12.0/24</code>. L’elenco <code>Attached Router</code> dice chi è collegato: nel calcolo il segmento diventa un nodo intermedio fra PE1 e il P. La lunghezza torna: 24 byte fissi più 4 per ognuno dei due router.</p>
+<div class="callout"><p><strong>Perché serve un portavoce.</strong> Con due router cambia poco. Con dieci router sullo stesso segmento, senza DR ognuno dovrebbe descrivere nove vicini; con la LSA 2 ognuno dichiara soltanto di essere collegato al segmento, e l’elenco sta in un posto solo.</p></div>
+      </section>
+
+      <section id="costo" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>05</p></div><div class="section-copy"><h5 class="section-kicker">Dalla LSA alla rotta</h5><h2>Il costo si ricostruisce leggendo le Link State Advertisement (LSA)</h2><div class="section-intro"><p>L’algoritmo Shortest Path First (SPF) somma il costo in uscita di ogni router attraversato. Con le LSA già viste si può rifare il calcolo a mano.</p></div></div></div>
+<p class="u5a-src real">Output reale · PE1, passo 2, legenda dei codici omessa</p><pre class="u5a-cli"><code><span class="prompt">PE1#</span> show ip route ospf
+
+O        10.0.0.2/32 [110/11] via 10.1.12.2, 00:02:59, Ethernet0/1
+O        10.0.0.3/32 [110/12] via 10.1.12.2, 00:02:59, Ethernet0/1
+O        10.1.23.0/24 [110/11] via 10.1.12.2, 00:02:59, Ethernet0/1</code></pre>
+<p><code>O</code> indica una rotta della stessa area, ricavata dalle LSA 1 e 2. Fra parentesi quadre, <code>110</code> è la distanza amministrativa di Open Shortest Path First (OSPF) e il secondo numero è il costo.</p>
+<div class="u5-scroll"><table><thead><tr><th>Rete</th><th>Calcolo</th><th>Costo</th></tr></thead><tbody>
+<tr><td><code>10.0.0.2/32</code></td><td>10 (PE1 verso P) + 1 (Loopback0 del P)</td><td><strong>11</strong></td></tr>
+<tr><td><code>10.1.23.0/24</code></td><td>10 (PE1 verso P) + 1 (P verso PE2)</td><td><strong>11</strong></td></tr>
+<tr><td><code>10.0.0.3/32</code></td><td>10 + 1 + 1 (Loopback0 di PE2)</td><td><strong>12</strong></td></tr>
+</tbody></table></div><div class="callout"><p><strong>Lo stesso cavo, due costi.</strong> PE1 esce verso il P con costo 10; il P, nella sua LSA 1, dichiara 1 verso PE1. I due router calcolano il costo dalla banda della propria interfaccia: Ethernet su PE1, GigabitEthernet sul P. Il costo di andata e quello di ritorno possono quindi essere diversi.</p></div>
+      </section>
+
+      <section id="guasto" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>06</p></div><div class="section-copy"><h5 class="section-kicker">Un guasto reale</h5><h2>Il vicino è FULL, ma la tabella delle rotte è vuota</h2><div class="section-intro"><p>Durante il passo 2 il network type di Open Shortest Path First (OSPF) è stato cambiato prima sul solo router P. Per qualche minuto il P era broadcast e PE1 ancora point-to-point.</p></div></div></div>
+<p class="u5a-src real">Output reale · PE1, P e CE1, 22 dicembre 2026, ore 14:42 UTC</p><div class="u5-scroll"><table><thead><tr><th>Dove</th><th>Che cosa si vedeva</th><th>Come leggerlo</th></tr></thead><tbody>
+<tr><td>PE1 · <code>show ip ospf neighbor</code></td><td><code>10.0.0.2  0  FULL/  -</code></td><td>Nessun ruolo: per PE1 il collegamento è point-to-point</td></tr>
+<tr><td>P · <code>show ospf neighbor</code></td><td><code>10.0.0.1  1  FULL/BDR</code></td><td>Un ruolo: per il P c’è stata un’elezione. <strong>È l’indizio</strong></td></tr>
+<tr><td>PE1 · <code>show ip ospf interface Ethernet0/1</code></td><td><code>Network Type POINT_TO_POINT, Cost: 10</code></td><td>Da confrontare con lo stesso comando sull’altro lato</td></tr>
+<tr><td>PE1 · <code>show ip ospf database</code></td><td>LSA 2 presente; link count 3 per PE1 e 4 per il P</td><td>Le due Link State Advertisement (LSA) descrivono lo stesso cavo in modi diversi</td></tr>
+<tr><td>PE1 · <code>show ip route ospf</code></td><td><strong>vuoto</strong></td><td>Il calcolo ha scartato il collegamento</td></tr>
+<tr><td>CE1 · <code>ping 172.16.2.1 source Loopback0</code></td><td>0 risposte su 5</td><td>Senza le rotte del core cade anche il servizio del cliente</td></tr>
+</tbody></table></div>
+<div class="cards cards-3">
+<article class="card accent-green"><h5 class="card-tag">PERCHÉ ERANO FULL</h5><h3>I timer coincidevano</h3><p>Broadcast e point-to-point usano entrambi Hello 10 e Dead 40 secondi. Il network type non è scritto negli Hello, quindi l’adiacenza si forma.</p></article>
+<article class="card accent-coral"><h5 class="card-tag">PERCHÉ MANCAVANO LE ROTTE</h5><h3>Descrizioni incompatibili</h3><p>PE1 dichiarava un vicino point-to-point, il P un segmento di transito. Il calcolo Shortest Path First (SPF) vuole che i due lati si confermino a vicenda, e qui non succedeva.</p></article>
+<article class="card accent-cyan"><h5 class="card-tag">CORREZIONE</h5><h3>Lo stesso tipo sui due lati</h3><p>Su PE1, interfaccia Ethernet0/1: <code>no ip ospf network point-to-point</code>. Le rotte della sezione 5 sono comparse dopo questa modifica.</p></article>
+</div>
+<div class="callout"><p><strong>IOS può solo sospettarlo.</strong> Nel log di PE1, alle 14:41:20, compariva <code>%OSPF-4-NET_TYPE_MISMATCH: Received Hello from 10.0.0.2 on Ethernet0/1 indicating a potential …</code> (la riga è troncata nella raccolta). È un avviso, non un errore che blocca il vicinato.</p></div><div class="callout"><p><strong>Una sessione attiva non dimostra che il percorso funzioni.</strong> La sessione Border Gateway Protocol (BGP) fra i PE risultava ancora attiva alle 14:42:18 ed è caduta alle 14:42:51, con <code>hold time expired</code>. Fino a quel momento sembrava tutto a posto.</p></div>
+      </section>
+
+      <section id="lsa3" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>07</p></div><div class="section-copy"><h5 class="section-kicker">LSA 3 · Summary</h5><h2>Due Link State Advertisement (LSA) diverse per la stessa rete</h2><div class="section-intro"><p>La Loopback10 porta su ogni PE un’interfaccia in un’area nuova. PE1 e PE2 diventano Area Border Router (ABR) e cominciano a scrivere LSA di tipo 3.</p></div></div></div>
+<p class="u5a-src expected">Risultato atteso, da verificare in laboratorio · passo 3</p><div class="u5a-split"><pre class="u5a-cli"><code><span class="prompt">PE1</span>
+interface Loopback10
+ ip address 10.10.1.1 255.255.255.0
+ ip ospf network point-to-point
+ ip ospf 1 area 1</code></pre><div><div class="u5-scroll"><table><thead><tr><th>Riga</th><th>Perché</th></tr></thead><tbody>
+<tr><td><code>ip address …</code></td><td>La rete che rappresenta l’area 1. Manca <code>vrf forwarding</code>: resta nella tabella globale, la stessa dell’area 0</td></tr>
+<tr><td><code>ip ospf network point-to-point</code></td><td>Fa annunciare la rete <code>/24</code>. Senza, una Loopback viene annunciata come singolo host <code>/32</code></td></tr>
+<tr><td><code>ip ospf 1 area 1</code></td><td>Stesso processo del core, area diversa: è questa riga a rendere PE1 un ABR</td></tr>
+</tbody></table></div></div></div>
+<p>Su PE2 la configurazione è la stessa, con <code>10.10.2.1</code> e <code>area 2</code>. Il P non si tocca.</p>
+<div class="u5-scroll"><table><thead><tr><th>Dove guardare</th><th>Che cosa cercare</th></tr></thead><tbody>
+<tr><td>P · <code>show ospf database</code></td><td>Nuova sezione <code>Summary Net Link States (Area 0)</code>: <code>10.10.1.0</code> scritta da <code>10.0.0.1</code> e <code>10.10.2.0</code> scritta da <code>10.0.0.3</code></td></tr>
+<tr><td>P · <code>show route ospf</code></td><td>Le due reti con codice <code>O IA</code>, inter-area</td></tr>
+<tr><td>PE1 · <code>show ip ospf</code></td><td>La frase <code>It is an area border router</code></td></tr>
+<tr><td>PE1 · <code>show ip ospf database</code></td><td>Due gruppi di sezioni, uno per l’area 0 e uno per l’area 1</td></tr>
+</tbody></table></div><div class="callout"><p><strong>Il punto da verificare.</strong> Su PE1 la rete <code>10.10.2.0</code> compare due volte. In area 0 l’ha scritta PE2, <code>10.0.0.3</code>; in area 1 l’ha scritta PE1, <code>10.0.0.1</code>. Non è un duplicato: l’ABR legge la prima e ne <strong>crea una nuova</strong> per l’altra area.</p></div>
+      </section>
+
+      <section id="lsa5" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>08</p></div><div class="section-copy"><h5 class="section-kicker">LSA 5 · External e LSA 4 · ASBR Summary</h5><h2>La rete esterna, e la strada verso chi l’ha importata</h2><div class="section-intro"><p>PE2 importa in Open Shortest Path First (OSPF) una rete che OSPF non conosceva. Diventa così un Autonomous System Boundary Router (ASBR) e scrive una Link State Advertisement (LSA) di tipo 5. Il tipo 4 compare soltanto dove serve.</p></div></div></div>
+<p class="u5a-src expected">Risultato atteso, da verificare in laboratorio · passo 4</p><div class="u5a-split"><pre class="u5a-cli"><code><span class="prompt">PE2</span>
+interface Loopback100
+ ip address 198.51.100.1 255.255.255.0
+!
+ip prefix-list ESTERNA seq 5 permit 198.51.100.0/24
+!
+route-map CONN-IN-OSPF permit 10
+ match ip address prefix-list ESTERNA
+!
+router ospf 1
+ redistribute connected subnets route-map CONN-IN-OSPF</code></pre><div><div class="u5-scroll"><table><thead><tr><th>Riga</th><th>Perché</th></tr></thead><tbody>
+<tr><td><code>interface Loopback100</code></td><td>Non ha <code>ip ospf</code>: per OSPF è una rete esterna. È la differenza con la Loopback10</td></tr>
+<tr><td><code>prefix-list</code> e <code>route-map</code></td><td>Lasciano passare quella sola rete, così non se ne importano altre per sbaglio</td></tr>
+<tr><td><code>redistribute connected</code></td><td>Rende PE2 un ASBR</td></tr>
+</tbody></table></div></div></div><div class="u5-scroll"><table><thead><tr><th>Dove guardare</th><th>Che cosa cercare</th></tr></thead><tbody>
+<tr><td>PE1 · <code>show ip ospf database external 198.51.100.0</code></td><td>LSA 5 con Advertising Router <code>10.0.0.3</code>: PE2, invariato in tutte le aree</td></tr>
+<tr><td>PE1 · <code>show ip ospf database asbr-summary</code></td><td>LSA 4 nella sezione dell’<strong>area 1</strong>: Link ID <code>10.0.0.3</code>, l’ASBR; Advertising Router <code>10.0.0.1</code>, PE1</td></tr>
+<tr><td>P · <code>show ospf database asbr-summary</code></td><td>Nessuna LSA 4: PE2 è in area 0 e il P lo conosce già dalla sua LSA 1</td></tr>
+<tr><td>PE1 · <code>show ip route ospf</code></td><td><code>O E2 198.51.100.0/24 [110/20]</code>: 20 è il costo esterno predefinito e non cresce lungo il percorso</td></tr>
+</tbody></table></div><div class="callout"><p><strong>Come si legge la LSA 4.</strong> «Per arrivare a <code>10.0.0.3</code> passa da me, <code>10.0.0.1</code>». Non contiene la rete <code>198.51.100.0/24</code> e non produce una rotta: rende utilizzabile la LSA 5 a chi non vede l’ASBR nella propria area.</p></div>
+      </section>
+
+      <section id="tipi-area" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>09</p></div><div class="section-copy"><h5 class="section-kicker">Aree e LSA 7</h5><h2>Il tipo di area decide quali Link State Advertisement (LSA) entrano</h2><div class="section-intro"><p>Finora le aree 1 e 2 erano standard e ricevevano tutto. Con pochi comandi sugli Area Border Router (ABR) l’area 1 diventa stub e poi totally stubby, e l’area 2 diventa una Not-So-Stubby Area (NSSA).</p></div></div></div>
+<p class="u5a-src expected">Risultato atteso, da verificare in laboratorio · passi 5 e 6</p><div class="u5-scroll"><table><thead><tr><th>Passo</th><th>Dove</th><th>Comando in <code>router ospf 1</code></th><th>Che cosa cercare</th></tr></thead><tbody>
+<tr><td><strong>5a</strong> · stub</td><td>PE1</td><td><code>area 1 stub</code></td><td>In area 1 sparisce la LSA 4 e compare la default <code>0.0.0.0</code> fra le LSA 3</td></tr>
+<tr><td><strong>5b</strong> · totally stubby</td><td>PE1</td><td><code>area 1 stub no-summary</code></td><td>In area 1 restano la LSA 1 di PE1 e la sola default</td></tr>
+<tr><td><strong>6</strong> · NSSA</td><td>PE2</td><td><code>area 2 nssa</code></td><td><code>show ip ospf database nssa-external</code>: LSA 7 per <code>198.51.100.0</code></td></tr>
+</tbody></table></div>
+<p>Qui basta configurare il PE, perché nelle aree 1 e 2 non ci sono altri router. In un’area vera <code>stub</code> e <code>nssa</code> vanno scritti su <strong>tutti</strong> i router, altrimenti non diventano vicini; <code>no-summary</code> va soltanto sull’ABR.</p>
+<div class="callout"><p><strong>La LSA 5 resta visibile su PE1.</strong> Dopo il passo 5a PE1 la mostra ancora, perché sta anche in area 0. Semplicemente non la fa più entrare in area 1. I router elencano le LSA 5 una volta sola, fuori dalle sezioni delle aree.</p></div><div class="callout"><p><strong>In questo laboratorio la traduzione da 7 a 5 non si vede.</strong> PE2 è insieme ABR e ASBR, quindi scrive da sé la LSA 7 per l’area 2 e la LSA 5 per l’area 0. In una rete reale l’ASBR sta di solito dentro la NSSA e scrive soltanto la 7; un ABR, quello con il router ID più alto, la traduce. La LSA 5 tradotta porta il router ID di quell’ABR.</p></div>
+<h3>Quale LSA in quale area, passo dopo passo</h3>
+<div class="u5-scroll"><table><thead><tr><th>Dopo il passo</th><th>Area 1, letta su PE1</th><th>Area 0, letta sul P</th><th>Area 2, letta su PE2</th></tr></thead><tbody>
+<tr><td><strong>1</strong></td><td>non esiste</td><td>1</td><td>non esiste</td></tr>
+<tr><td><strong>2</strong></td><td>non esiste</td><td>1, 2</td><td>non esiste</td></tr>
+<tr><td><strong>3</strong></td><td>standard: 1, 3</td><td>1, 2, 3</td><td>standard: 1, 3</td></tr>
+<tr><td><strong>4</strong></td><td>standard: 1, 3, 4, 5</td><td>1, 2, 3, 5</td><td>standard: 1, 3, 5</td></tr>
+<tr><td><strong>5a</strong></td><td>stub: 1, 3 e la default</td><td>1, 2, 3, 5</td><td>standard: 1, 3, 5</td></tr>
+<tr><td><strong>5b</strong></td><td>totally stubby: 1 e la sola default</td><td>1, 2, 3, 5</td><td>standard: 1, 3, 5</td></tr>
+<tr><td><strong>6</strong></td><td>totally stubby: 1 e la sola default</td><td>1, 2, 3, 5</td><td>NSSA: 1, 3, 7</td></tr>
+</tbody></table></div>
+<p>Le righe 1 e 2 sono verificate; le altre sono attese. Il tipo 2 c’è soltanto in area 0, perché solo il collegamento PE1–P è broadcast. La regola generale, con le default e la totally NSSA, è nella <a href="unita-05-ospf.html#aree">sezione 8 dell’Unità 5</a>.</p>
+      </section>
+
+      <section id="segui" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>10</p></div><div class="section-copy"><h5 class="section-kicker">Tutto insieme</h5><h2>Segui una rete attraverso le aree</h2><div class="section-intro"><p>La domanda da porsi davanti a ogni riga del database è sempre la stessa: chi l’ha scritta? Scegli una rete e osserva quale Link State Advertisement (LSA) la porta in ciascuna area.</p></div></div></div>
+<p class="u5a-src expected">Risultato atteso, da verificare in laboratorio · passi 3–6</p>
+<div class="figure interactive">
+  <div class="figure-title"><strong>Stessa rete, LSA diverse</strong><span>il bordo colorato indica una LSA scritta per quell’area</span></div>
+  <div class="button-row">
+    <button type="button" data-follow="internal" aria-pressed="true">10.10.1.0/24 · rete interna</button>
+    <button type="button" data-follow="external">198.51.100.0/24 · rete esterna</button>
+    <button type="button" data-follow="nssa">198.51.100.0/24 · con area stub e NSSA</button>
+  </div>
+  <div class="u5a-follow"><article data-follow-area="a1"><h4>AREA 1 · PE1</h4><small></small><div data-follow-lsa></div><p class="u5a-route"></p></article><article data-follow-area="a0"><h4>AREA 0 · PE1, P, PE2</h4><small></small><div data-follow-lsa></div><p class="u5a-route"></p></article><article data-follow-area="a2"><h4>AREA 2 · PE2</h4><small></small><div data-follow-lsa></div><p class="u5a-route"></p></article></div>
+  <div class="status-copy"><strong id="followTitle">Tre LSA per la stessa rete.</strong><span id="followText">La rete interna cambia veicolo a ogni confine.</span></div>
+  <p class="figure-note"><strong>Legenda:</strong> ADV Router = Advertising Router, l’autore della LSA; ABR = Area Border Router; ASBR = Autonomous System Boundary Router; NSSA = Not-So-Stubby Area; O, O IA, O E2, O N2 = codici delle rotte. Il terzo caso corrisponde alla rete dopo i passi 5b e 6.</p>
+</div>
+      </section>
+
+      <section id="opaque" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>11</p></div><div class="section-copy"><h5 class="section-kicker">Opaque e OSPFv3</h5><h2>I numeri 8 e 9 hanno due significati</h2><div class="section-intro"><p>I tipi di Link State Advertisement (LSA) oltre il 7 creano confusione, perché Open Shortest Path First (OSPF) versione 2, per IPv4, e versione 3, per IPv6, usano gli stessi numeri per cose diverse.</p></div></div></div>
+<div class="u5-scroll"><table><thead><tr><th>Numero</th><th>In OSPFv2 (IPv4)</th><th>In OSPFv3 (IPv6)</th></tr></thead><tbody>
+<tr><td><strong>8</strong></td><td>External Attributes: in pratica mai usata</td><td><strong>Link-LSA</strong>: indirizzo link-local e prefissi del collegamento; non esce dal collegamento</td></tr>
+<tr><td><strong>9</strong></td><td><strong>Opaque</strong> con ambito il collegamento</td><td><strong>Intra-Area-Prefix-LSA</strong>: i prefissi IPv6 dell’area, comprese le Loopback</td></tr>
+<tr><td><strong>10</strong></td><td><strong>Opaque</strong> con ambito l’area</td><td>—</td></tr>
+<tr><td><strong>11</strong></td><td><strong>Opaque</strong> con ambito tutto il dominio, tranne stub e NSSA</td><td>—</td></tr>
+</tbody></table></div>
+<p>Il tipo 6 serviva al multicast di OSPF e i router Cisco non lo supportano: non si può osservare.</p>
+<h3>Le LSA opaque: un contenitore</h3>
+<p>Opaque significa che OSPF le distribuisce senza interpretarne il contenuto. A leggerle è la funzione che le usa. I tre numeri si distinguono soltanto per <strong>fin dove arrivano</strong>.</p>
+<p class="u5a-src expected">Risultato atteso, da verificare in laboratorio · passo 7</p>
+<p>Il Segment Routing usa le LSA di tipo 10 per associare un’etichetta a ogni router. Su PE1 si cercano con <code>show ip ospf database opaque-area</code>, nella sezione <code>Type-10 Opaque Area Link States</code>. Il primo numero del Link ID indica il contenuto:</p>
+<div class="u5-scroll"><table><thead><tr><th>Link ID</th><th>Contenuto</th></tr></thead><tbody>
+<tr><td><code>4.x.x.x</code></td><td>Router Information: l’intervallo di etichette del router, il Segment Routing Global Block (SRGB), e gli algoritmi supportati</td></tr>
+<tr><td><code>7.x.x.x</code></td><td>Extended Prefix: il Prefix-SID (Prefix Segment Identifier) della Loopback</td></tr>
+<tr><td><code>8.x.x.x</code></td><td>Extended Link: l’Adj-SID (Adjacency Segment Identifier) verso il vicino</td></tr>
+</tbody></table></div><div class="callout"><p><strong>7 e 8 qui non sono tipi di LSA.</strong> Sono <em>opaque type</em>, cioè il tipo di contenuto scritto <strong>dentro</strong> una LSA 10. Da qui nasce l’equivoco secondo cui le LSA 8 e 9 sarebbero quelle del Segment Routing.</p></div>
+<h3>OSPFv3: gli indirizzi cambiano posto</h3>
+<p class="u5a-src expected">Risultato atteso, da verificare in laboratorio · passo 8, facoltativo</p>
+<p>In OSPFv2 gli indirizzi stanno dentro le LSA 1 e 2, insieme alla topologia. In OSPFv3 le LSA 1 e 2 descrivono soltanto la topologia, e i prefissi si spostano nelle LSA 8 e 9. Su PE1 si leggono con <code>show ospfv3 database link</code> e <code>show ospfv3 database prefix</code>.</p>
+      </section>
+
+      <section id="aree-reali" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>12</p></div><div class="section-copy"><h5 class="section-kicker">Fuori dal laboratorio</h5><h2>A che cosa corrispondono le aree in una rete vera</h2><div class="section-intro"><p>Nel laboratorio un’area è una Loopback. In produzione un’area di Open Shortest Path First (OSPF) è un gruppo di router vicini fra loro, scelto secondo la geografia o la struttura della rete.</p></div></div></div>
+<div class="u5-scroll"><table><thead><tr><th>Rete</th><th>Area 0</th><th>Area 1</th><th>Area 2</th></tr></thead><tbody>
+<tr><td><strong>Azienda con più sedi</strong></td><td>La dorsale fra le sedi</td><td>Sede di Milano e sue filiali</td><td>Sede di Roma e sue filiali</td></tr>
+<tr><td><strong>Campus</strong></td><td>I router centrali</td><td>Edificio A</td><td>Edificio B</td></tr>
+<tr><td><strong>Azienda con data center</strong></td><td>Il core</td><td>Gli uffici</td><td>Il data center</td></tr>
+</tbody></table></div>
+<div class="cards cards-3">
+<article class="card accent-green"><h5 class="card-tag">STUB</h5><h3>Filiale con una sola uscita</h3><p>Ogni rete lontana si raggiunge dalla stessa parte: una rotta predefinita basta, e i router piccoli tengono tabelle corte.</p></article>
+<article class="card accent-amber"><h5 class="card-tag">NSSA</h5><h3>Sede con un collegamento proprio</h3><p>La sede vuole restare leggera, ma ha un partner collegato in locale. La Not-So-Stubby Area (NSSA) permette di importare quelle reti.</p></article>
+<article class="card accent-cyan"><h5 class="card-tag">STANDARD</h5><h3>Area con più uscite</h3><p>Se l’uscita migliore dipende dalla destinazione, i router devono conoscere le rotte esterne. Un’area stub sceglierebbe alla cieca.</p></article>
+</div>
+<div class="callout"><p><strong>Le aree non separano i clienti.</strong> Riducono il flooding, il calcolo e il numero di rotte dentro un unico dominio. Per tenere distinti due clienti servono le Virtual Routing and Forwarding (VRF): nel laboratorio, infatti, le reti di CE1 e CE2 non compaiono in nessuna di queste Link State Advertisement (LSA).</p></div>
+      </section>
+
+      <section id="glossario" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>13</p></div><div class="section-copy"><h5 class="section-kicker">Glossario</h5><h2>Le sigle di questo approfondimento</h2><div class="section-intro"><p>Si aggiungono al glossario dell’Unità 5.</p></div></div></div>
+<dl class="u5-glossary">
+<div class="u5-term"><dt>ABR</dt><dd><strong>Area Border Router</strong> — router con interfacce in area 0 e in almeno un’altra area; scrive le LSA 3 e 4.</dd></div>
+<div class="u5-term"><dt>ASBR</dt><dd><strong>Autonomous System Boundary Router</strong> — router che importa in OSPF reti esterne; scrive le LSA 5 o 7.</dd></div>
+<div class="u5-term"><dt>ADV Router</dt><dd><strong>Advertising Router</strong> — router ID di chi ha scritto la LSA.</dd></div>
+<div class="u5-term"><dt>Adj-SID / Prefix-SID</dt><dd><strong>Adjacency / Prefix Segment Identifier</strong> — identificatori del Segment Routing per un’adiacenza e per un prefisso.</dd></div>
+<div class="u5-term"><dt>CE / PE / P</dt><dd><strong>Customer Edge / Provider Edge / Provider</strong> — router del cliente, di bordo e interno del provider.</dd></div>
+<div class="u5-term"><dt>Default</dt><dd><strong>Rotta 0.0.0.0/0</strong> — usata quando non esiste un prefisso più specifico.</dd></div>
+<div class="u5-term"><dt>DR / BDR</dt><dd><strong>Designated Router / Backup Designated Router</strong> — il DR scrive la LSA 2 del segmento.</dd></div>
+<div class="u5-term"><dt>LSA</dt><dd><strong>Link State Advertisement</strong> — scheda scritta da un router e distribuita da OSPF.</dd></div>
+<div class="u5-term"><dt>LSDB</dt><dd><strong>Link State Database</strong> — raccolta delle LSA possedute da un router.</dd></div>
+<div class="u5-term"><dt>Link count</dt><dd><strong>Numero di voci in una LSA 1</strong> — un point-to-point ne produce due, un broadcast e una Loopback una.</dd></div>
+<div class="u5-term"><dt>NSSA</dt><dd><strong>Not-So-Stubby Area</strong> — area stub che può importare reti esterne con la LSA 7.</dd></div>
+<div class="u5-term"><dt>O / O IA</dt><dd><strong>Intra-area / Inter-area</strong> — rotte dalle LSA 1 e 2, oppure dalla LSA 3.</dd></div>
+<div class="u5-term"><dt>O E1, E2 / O N1, N2</dt><dd><strong>External / NSSA External, tipo 1 e 2</strong> — rotte dalla LSA 5 o dalla LSA 7; il tipo 2 non somma il costo interno.</dd></div>
+<div class="u5-term"><dt>Opaque</dt><dd><strong>LSA 9, 10 e 11</strong> — contenitori per dati che OSPF distribuisce senza interpretare.</dd></div>
+<div class="u5-term"><dt>OSPF / OSPFv3</dt><dd><strong>Open Shortest Path First / versione 3</strong> — routing link-state interno; la versione 3 nasce per IPv6.</dd></div>
+<div class="u5-term"><dt>SPF</dt><dd><strong>Shortest Path First</strong> — calcolo dei cammini a costo minore.</dd></div>
+<div class="u5-term"><dt>SRGB</dt><dd><strong>Segment Routing Global Block</strong> — intervallo di etichette riservato al Segment Routing.</dd></div>
+<div class="u5-term"><dt>Stub Network</dt><dd><strong>Prefisso foglia in una LSA 1</strong> — rete da raggiungere, non da attraversare; diversa dall’area stub.</dd></div>
+<div class="u5-term"><dt>VRF</dt><dd><strong>Virtual Routing and Forwarding</strong> — tabella di routing separata per un cliente.</dd></div>
+</dl>
+      </section>
+
+      <section id="verifica" class="unit-section">
+        <div class="section-head"><div class="section-number"><p>14</p></div><div class="section-copy"><h5 class="section-kicker">Autoverifica</h5><h2>Leggi la riga, trova l’autore</h2><div class="section-intro"><p>Rispondi prima di aprire ogni scheda.</p></div></div></div>
+<div class="quiz">
+<details><summary>1. Un router ha una Loopback e due collegamenti point-to-point. Quale link count mostra la sua LSA 1?</summary><p>Cinque: una voce per la Loopback e due per ogni point-to-point. Il numero di link non è il numero di interfacce.</p></details>
+<details><summary>2. Nella LSA del P, <code>10.1.12.0/24</code> è indicata come <code>Stub Network</code>. Significa che l’area 0 è stub?</summary><p>No. Indica un prefisso che il calcolo raggiunge senza attraversarlo. Il passaggio verso PE1 è descritto da un’altra voce, quella point-to-point.</p></details>
+<details><summary>3. Una riga di <code>Net Link States</code> ha Link ID <code>10.1.12.2</code> e ADV Router <code>10.0.0.2</code>. Quale dei due è un router ID?</summary><p><code>10.0.0.2</code>. Nella LSA 2 il Link ID è l’indirizzo dell’interfaccia del DR sul segmento.</p></details>
+<details><summary>4. Perché il collegamento P–PE2 non genera una LSA 2?</summary><p>È point-to-point: non c’è elezione, quindi non c’è un DR che la scriva.</p></details>
+<details><summary>5. Un lato mostra <code>FULL/  -</code>, l’altro <code>FULL/BDR</code>, e mancano le rotte. Qual è la prima verifica?</summary><p>Il network type con <code>show ip ospf interface</code> sui due lati. Un lato è point-to-point e l’altro broadcast.</p></details>
+<details><summary>6. PE1 raggiunge <code>10.0.0.3/32</code> con costo 12. PE2 raggiungerà per forza <code>10.0.0.1/32</code> con lo stesso costo?</summary><p>Non per forza. Il costo è quello in uscita da ogni router e i due versi possono differire: il P esce verso PE1 con costo 1, mentre PE1 esce verso il P con costo 10.</p></details>
+<details><summary>7. Su PE1 la rete <code>10.10.2.0</code> compare in due sezioni con autori diversi. È un errore?</summary><p>No. In area 0 la LSA 3 è di PE2; in area 1 è di PE1, che come ABR ne scrive una nuova.</p></details>
+<details><summary>8. In quale area si trova la LSA 4 dopo il passo 4: area 0, area 1 o area 2?</summary><p>Soltanto in area 1. PE2, l’ASBR, appartiene già alle aree 0 e 2, dove lo si trova con la sua LSA 1.</p></details>
+<details><summary>9. La LSA 4 ha Link ID <code>10.0.0.3</code> e ADV Router <code>10.0.0.1</code>. Chi è l’ASBR?</summary><p><code>10.0.0.3</code>, cioè PE2. L’altro è l’ABR che indica la strada.</p></details>
+<details><summary>10. Dopo <code>area 1 stub</code>, PE1 mostra ancora la LSA 5. Il comando non ha funzionato?</summary><p>Ha funzionato. PE1 appartiene anche all’area 0, dove la LSA 5 è ammessa. La verifica va fatta sul contenuto dell’area 1: niente LSA 4 e una default fra le LSA 3.</p></details>
+<details><summary>11. Vero o falso: il Segment Routing con OSPFv2 usa le LSA 8 e 9.</summary><p>Falso. Usa soprattutto le LSA opaque di tipo 10. I numeri 7 e 8 che si vedono nel Link ID sono tipi di contenuto dentro la LSA 10.</p></details>
+<details><summary>12. In OSPFv3, dove sono finiti gli indirizzi che OSPFv2 metteva nelle LSA 1 e 2?</summary><p>Nelle LSA 8, per il singolo collegamento, e nelle LSA 9, per l’area. Le LSA 1 e 2 di OSPFv3 descrivono soltanto la topologia.</p></details>
+</div>
+      </section>
+
+      <div class="closing"><h5 class="section-kicker">Punto di arrivo dell’Approfondimento 5A</h5><h2>Ogni riga del database ha un autore e un confine.</h2><p>Il tipo dice che genere di informazione è, l’Advertising Router dice chi la garantisce, l’area dice dove si ferma. Con queste tre letture si spiega perché una rotta c’è, e da dove cominciare quando manca. Il percorso principale prosegue con l’<a href="unita-06-mpls.html">Unità 6 — Multiprotocol Label Switching</a>, che si appoggia proprio alle rotte verso le Loopback dei PE.</p></div>
+      <div class="sources"><p><strong>Riferimenti essenziali:</strong><br>
+        <a href="https://www.rfc-editor.org/info/rfc2328">RFC 2328 — OSPF Version 2</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc3101">RFC 3101 — The OSPF Not-So-Stubby Area (NSSA) Option</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc5250">RFC 5250 — The OSPF Opaque LSA Option</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc7684">RFC 7684 — OSPFv2 Prefix/Link Attribute Advertisement</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc8665">RFC 8665 — OSPF Extensions for Segment Routing</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc5340">RFC 5340 — OSPF for IPv6</a></p></div>
+    </main>
+    <footer><span>NETWORKING ACADEMY · APPROFONDIMENTO 5A</span><span>Dal dato del cliente al backbone del Service Provider</span></footer>
+    <p class="legal-note">Progetto personale, non affiliato né approvato da Cisco Systems, Inc. Cisco è un marchio di Cisco Systems, Inc.<br>
+      <span lang="en">Personal project, not affiliated with or endorsed by Cisco Systems, Inc. Cisco is a trademark of Cisco Systems, Inc.</span></p>
+  </div>
+  <script src="assets/tema.js?v=2"></script>
+  <script src="assets/unita-05a.js?v=1"></script>
+</body>
+</html>

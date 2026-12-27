@@ -131,6 +131,7 @@ td strong { color: var(--text); }
 .trouble-panel strong { color: var(--cyan); }
 .trouble-panel span { color: var(--muted); }
 .trouble-panel code { display: block; font-size: 10px; line-height: 1.8; }
+#troubleCommands { white-space: pre-line; }
 .glossary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .glossary dl { display: contents; }
 .glossary dt { margin: 0; padding: 16px 16px 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--surface); color: var(--cyan); font: 900 11px var(--mono); }
@@ -147,15 +148,57 @@ td strong { color: var(--text); }
 footer { padding: 24px 0; border-top: 1px solid var(--line); font: 10px var(--mono); }
 .u5-cli { max-width: 100%; margin: 0; padding: 20px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: 12px/1.8 var(--mono); }
 .u5-cli code { font: inherit; color: inherit; }
+/* Seconda stesura: LSA, tipi di area, glossario. Classi con prefisso u5- perché questo file è importato dalle unità successive. */
+.figure-note { margin: 16px 0 0; color: var(--muted); font-size: 12px; }
+.u5-scroll { max-width: 100%; overflow-x: auto; }
+.u5-lsa-header { max-width: 780px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.u5-lsa-header span { min-height: 62px; padding: 10px; display: grid; place-items: center; align-content: center; border-right: 2px solid var(--bg); border-bottom: 2px solid var(--bg); background: var(--surface-2); color: var(--muted); text-align: center; font: 800 11px var(--mono); }
+.u5-lsa-header small { display: block; margin-top: 4px; color: var(--muted); font: 11px var(--sans); }
+.u5-lsa-header .w2 { grid-column: span 2; }
+.u5-lsa-header .w4 { grid-column: 1 / -1; }
+.u5-lsa-header .identity { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 9%, var(--surface-2)); }
+.u5-lsa-header .version { color: var(--amber); background: color-mix(in srgb, var(--amber) 9%, var(--surface-2)); }
+.u5-key { padding: 2px 7px; border-radius: 6px; font: 800 10px var(--mono); }
+.u5-key.identity { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 12%, transparent); }
+.u5-key.version { color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, transparent); }
+.u5-life { grid-template-columns: 112px 1fr 112px 1fr 112px 1fr 112px; }
+.u5-life .router-node { width: 112px; height: 112px; }
+.u5-life .router-node span { font: 11px var(--mono); }
+.u5-life .router-node.updated [data-life] { color: var(--cyan); font-weight: 800; }
+.u5-life .router-node.withdrawn { border-color: var(--coral); border-style: dashed; background: color-mix(in srgb, var(--coral) 8%, transparent); box-shadow: none; }
+.u5-life .router-node.withdrawn [data-life] { color: var(--coral); }
+.u5-ticket { max-width: 900px; margin: 20px 0 0; padding: 16px 20px; border: 1px solid var(--line); border-left: 5px solid var(--amber); border-radius: 12px; background: color-mix(in srgb, var(--amber) 8%, var(--surface)); }
+.u5-ticket p { margin: 0; color: var(--text); line-height: 1.8; }
+.u5-ticket .u5-ticket-tag { color: var(--amber); font: 800 11px/2 var(--mono); text-transform: uppercase; }
+.u5-ticket + .figure-note { margin-bottom: 16px; }
+.u5-voices { margin: 16px 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.u5-voices div { padding: 14px 16px; display: flex; gap: 16px; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.u5-voices dt { color: var(--cyan); font: 900 24px var(--mono); }
+.u5-voices dd { margin: 0; }
+.u5-voices strong { color: var(--text); }
+.u5-voices span { display: block; margin-top: 3px; color: var(--muted); font-size: 14px; }
+@media (max-width: 700px) { .u5-voices { grid-template-columns: minmax(0, 1fr); } }
+.u5-scroll + ol, #lsa ol, #spf ol { max-width: 900px; padding-left: 24px; color: var(--muted); }
+.u5-types td:first-child strong { display: block; color: var(--cyan); font: 900 18px var(--mono); }
+.u5-area-table { min-width: 860px; margin: 0; }
+.u5-area-table .yes { color: var(--green); font-weight: 750; }
+.u5-area-table .part { color: var(--amber); }
+.u5-area-table .no { color: var(--muted); }
+.u5-area-table tr.selected td { background: color-mix(in srgb, var(--cyan) 11%, var(--surface)); }
+.u5-area-table tr.selected td:first-child { box-shadow: inset 4px 0 0 var(--cyan); }
+.u5-glossary { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.u5-term { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.u5-term dt { color: var(--cyan); font: 900 11px var(--mono); }
+.u5-term dd { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; padding-top: 52px; }
   .section-head { grid-template-columns: 1fr; }
   .section-number p { font-size: 34px; }
   .cards-4, .cards-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .glossary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glossary, .u5-glossary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
-  .cards-2, .cards-3, .cards-4, .cards-5, .glossary { grid-template-columns: 1fr; }
+  .cards-2, .cards-3, .cards-4, .cards-5, .glossary, .u5-glossary { grid-template-columns: 1fr; }
   .figure-title { display: block; }
   .figure-title span { display: block; margin-top: 5px; }
   table { min-width: 760px; }
@@ -169,3 +212,4 @@ footer { padding: 24px 0; border-top: 1px solid var(--line); font: 10px var(--mo
   .figure { padding: 18px; }
   .closing { padding: 28px; }
 }
+@media print { .u5-area-table, .u5-life { min-width: 0; } }

@@ -73,11 +73,15 @@
   };
   neighborButtons.forEach((button) => button.addEventListener("click", () => showNeighbor(button.dataset.neighborState)));
 
+  // Vita della Router-LSA di PE-A: per ogni passo, sequenza ed età della copia su ciascun router.
+  const routers = ["r1", "r2", "r3", "r4"];
   const floodStates = {
-    "0": { routers: ["r1", "r2", "r3", "r4"], links: [], title: "Stato stabile.", text: "Tutti i router possiedono la versione corrente delle LSA dell'area." },
-    "1": { routers: ["r1"], links: [], title: "R1 origina una nuova Router-LSA.", text: "Una variazione locale modifica la descrizione di R1. Sequenza e contenuto distinguono la nuova versione." },
-    "2": { routers: ["r1", "r2", "r3"], links: ["12", "23"], title: "La LSA attraversa le adiacenze.", text: "R2 installa la versione più recente, la conferma e la propaga sulle interfacce ammissibili; R3 ripete il processo." },
-    "3": { routers: ["r1", "r2", "r3", "r4"], links: ["12", "23", "34"], title: "Le LSDB tornano coerenti.", text: "R4 riceve la LSA e tutti i router dell'area possono rieseguire il calcolo necessario dalla propria prospettiva." }
+    "0": { seq: ["80000005", "80000005", "80000005", "80000005"], age: ["640 s", "640 s", "640 s", "640 s"], updated: [], links: [], title: "Stato stabile.", text: "Tutti i router dell'area possiedono la stessa versione della LSA scritta da PE-A." },
+    "1": { seq: ["80000006", "80000005", "80000005", "80000005"], age: ["0 s", "641 s", "641 s", "641 s"], updated: ["r1"], links: [], title: "PE-A scrive una nuova versione.", text: "Il costo del collegamento verso P1 è cambiato. PE-A riscrive la propria Router-LSA: numero di sequenza più alto, età zero. Gli altri hanno ancora la versione precedente." },
+    "2": { seq: ["80000006", "80000006", "80000006", "80000005"], age: ["2 s", "2 s", "2 s", "643 s"], updated: ["r1", "r2", "r3"], links: ["12", "23"], title: "La LSA passa di vicino in vicino.", text: "P1 confronta i numeri di sequenza, installa la versione nuova, la conferma a PE-A e la rilancia verso P2, che fa lo stesso. Chi non riceve la conferma ritrasmette. PE-B sta per riceverla." },
+    "3": { seq: ["80000006", "80000006", "80000006", "80000006"], age: ["3 s", "3 s", "3 s", "3 s"], updated: ["r1", "r2", "r3", "r4"], links: ["12", "23", "34"], title: "I database tornano uguali.", text: "Il contenuto della LSA è cambiato, quindi ogni router dell'area riesegue il calcolo SPF dalla propria posizione." },
+    "4": { seq: ["80000007", "80000007", "80000007", "80000007"], age: ["1 s", "1 s", "1 s", "1 s"], updated: ["r1", "r2", "r3", "r4"], links: ["12", "23", "34"], title: "Dopo 30 minuti PE-A rinnova la LSA.", text: "Il contenuto è identico, ma il numero di sequenza cresce e l'età riparte da zero. Il rinnovo impedisce alla LSA di scadere; i percorsi non cambiano." },
+    "5": { seq: ["80000007", "80000007", "80000007", "80000007"], age: ["3600 s", "3600 s", "3600 s", "3600 s"], updated: [], withdrawn: true, links: ["12", "23", "34"], title: "PE-A ritira la propria LSA.", text: "OSPF viene spento in modo ordinato su PE-A, che rimanda la LSA con l'età massima, 3600 secondi. È il segnale di cancellazione: ogni router la conferma, la rilancia e la toglie dal database." }
   };
 
   const floodButtons = [...document.querySelectorAll("[data-flood-step]")];
@@ -88,13 +92,41 @@
   const showFlood = (key) => {
     const state = floodStates[key];
     setPressed(floodButtons, key, "floodStep");
-    floodRouters.forEach((node) => node.classList.toggle("active", state.routers.includes(node.dataset.router)));
+    floodRouters.forEach((node) => {
+      const i = routers.indexOf(node.dataset.router);
+      node.querySelector('[data-life="seq"]').textContent = state.seq[i];
+      node.querySelector('[data-life="age"]').textContent = state.age[i];
+      node.classList.toggle("active", state.updated.includes(node.dataset.router));
+      node.classList.toggle("updated", state.updated.includes(node.dataset.router));
+      node.classList.toggle("withdrawn", Boolean(state.withdrawn));
+    });
     floodLinks.forEach((link) => link.classList.toggle("active", state.links.includes(link.dataset.link)));
     floodTitle.textContent = state.title;
     floodText.textContent = state.text;
   };
   floodButtons.forEach((button) => button.addEventListener("click", () => showFlood(button.dataset.floodStep)));
   showFlood("0");
+
+  const areaStates = {
+    backbone: ["Backbone: la dorsale di OSPF.", "Contiene le proprie LSA 1 e 2, le LSA 3 di tutte le altre aree e le LSA 5. Non può essere configurata come stub né come NSSA, perché tutte le altre aree passano da qui."],
+    standard: ["Standard: riceve tutto.", "Un router interno vede rotte O, O IA e O E1/E2. È il comportamento predefinito di ogni area diversa dalla 0."],
+    stub: ["Stub: niente rotte esterne.", "L'ABR ferma le LSA 4 e 5 e offre al loro posto una default. Un router interno vede rotte O, O IA e la default, anch'essa O IA. Se il comando manca su un router, quel router non forma il vicinato."],
+    tstub: ["Totally stubby: resta soltanto la default.", "L'ABR ferma anche le LSA 3, tranne quella della default. È adatta a una sede con una sola uscita: conoscere ogni rete lontana non cambierebbe la scelta."],
+    nssa: ["NSSA: stub, ma con un'uscita esterna propria.", "Un ASBR interno può importare rotte con la LSA 7. Un solo ABR, quello con il router ID più alto, la traduce in LSA 5 per il resto del dominio. Sui router Cisco la default va chiesta: area 10 nssa default-information-originate."],
+    tnssa: ["Totally NSSA: uscita esterna propria e sola default.", "Accetta le LSA 7 locali, ma l'ABR ferma le LSA 3 e offre una default automatica con una LSA 3."]
+  };
+  const areaButtons = [...document.querySelectorAll("[data-area-type]")];
+  const areaRows = [...document.querySelectorAll("[data-area-row]")];
+  const areaTitle = document.getElementById("areaTitle");
+  const areaText = document.getElementById("areaText");
+  const showArea = (key) => {
+    setPressed(areaButtons, key, "areaType");
+    areaRows.forEach((row) => row.classList.toggle("selected", row.dataset.areaRow === key));
+    areaTitle.textContent = areaStates[key][0];
+    areaText.textContent = areaStates[key][1];
+  };
+  areaButtons.forEach((button) => button.addEventListener("click", () => showArea(button.dataset.areaType)));
+  showArea("standard");
 
   const costButtons = [...document.querySelectorAll("[data-cost-mode]")];
   const topPath = document.querySelector('[data-path="top"]');
@@ -119,7 +151,7 @@
   const troubleStates = {
     none: {
       meaning: "Nessun Hello OSPF valido è stato ricevuto dal neighbor atteso.",
-      checks: "Interfaccia e line protocol; OSPF abilitato; passive-interface; Area ID; timer; autenticazione; network type; ACL o firewall; multicast sul link.",
+      checks: "Interfaccia e line protocol; OSPF abilitato; passive-interface; Area ID; timer; autenticazione; tipo di area; ACL o firewall; multicast sul link. Il network type conta solo se cambia i timer o la scoperta multicast.",
       commands: "show ip interface brief\nshow ip ospf interface\nshow ip ospf neighbor"
     },
     init: {
@@ -144,8 +176,8 @@
     },
     full: {
       meaning: "L'adiacenza è completa; il problema è successivo alla sincronizzazione.",
-      checks: "Presenza della LSA; prefisso annunciato; area e tipo LSA; costo SPF; distanza amministrativa; route filtering; selezione RIB e programmazione FIB.",
-      commands: "show ip ospf database\nshow ip route ospf\nshow ip cef\nshow logging"
+      checks: "Nell'ordine: la LSA è nel database? Il calcolo può usarla, cioè network type uguale sui due lati e ASBR raggiungibile? La rotta viene scelta, per tipo, costo, distanza amministrativa e filtri?",
+      commands: "show ip ospf database\nshow ip ospf interface\nshow ip ospf border-routers\nshow ip route ospf\nshow logging"
     }
   };
 

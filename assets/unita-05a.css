@@ -1,0 +1,63 @@
+/* Approfondimento 5A: regole proprie della pagina. Si carica dopo corso.css e unita-05.css. */
+
+.hero { padding-bottom: 46px; }
+.learning-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.learning-strip span { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 12px; }
+.learning-strip b { color: var(--cyan); }
+.u5a-families { padding: 24px; border: 1px solid var(--line); border-radius: 26px; background: linear-gradient(155deg, var(--surface-2), var(--surface)); box-shadow: var(--shadow); }
+.u5a-families div { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.u5a-families div:last-of-type { border-bottom: 0; }
+.u5a-families b { color: var(--accent, var(--cyan)); font: 900 22px var(--mono); }
+.u5a-families span { color: var(--muted); font-size: 14px; }
+.u5a-families span strong { display: block; color: var(--text); }
+
+/* Provenienza: output raccolto sui router oppure risultato atteso. */
+.unit-section > p.u5a-src { color: var(--tone); }
+.u5a-src { display: inline-block; margin: 0 0 14px; padding: 6px 11px; border: 1px solid var(--tone); border-radius: 999px; background: color-mix(in srgb, var(--tone) 9%, transparent); color: var(--tone); font: 800 11px var(--mono); }
+.u5a-src.real { --tone: var(--green); }
+.u5a-src.expected { --tone: var(--amber); }
+.u5a-cli { max-width: 100%; margin: 0 0 18px; padding: 18px 20px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: 12px/1.7 var(--mono); }
+.u5a-cli code { color: inherit; font: inherit; }
+.u5a-cli mark { padding: 1px 3px; border-radius: 4px; background: color-mix(in srgb, var(--cyan) 20%, transparent); color: var(--cyan); }
+.u5a-cli .prompt { color: var(--purple); }
+.u5a-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; margin: 22px 0; }
+.u5a-split > * { min-width: 0; }
+.u5a-split table { margin: 0; }
+.unit-section > p, .unit-section li { max-width: 900px; color: var(--muted); }
+.unit-section > p strong, .unit-section li strong { color: var(--text); }
+
+/* Topologia */
+.u5a-topo { display: block; width: 100%; min-width: 860px; height: auto; }
+.u5a-topo text { fill: var(--muted); font: 13px var(--mono); text-anchor: middle; }
+.u5a-topo .name { fill: var(--text); font-weight: 900; font-size: 15px; }
+.u5a-topo .area { stroke-width: 1.5; stroke-dasharray: 6 5; }
+.u5a-topo .a0 { fill: color-mix(in srgb, var(--purple) 9%, transparent); stroke: var(--purple); }
+.u5a-topo .a1 { fill: color-mix(in srgb, var(--cyan) 9%, transparent); stroke: var(--cyan); }
+.u5a-topo .a2 { fill: color-mix(in srgb, var(--green) 9%, transparent); stroke: var(--green); }
+.u5a-topo .t0 { fill: var(--purple); font-weight: 900; }
+.u5a-topo .t1 { fill: var(--cyan); font-weight: 900; }
+.u5a-topo .t2 { fill: var(--green); font-weight: 900; }
+.u5a-topo .text { fill: var(--amber); font-weight: 900; }
+.u5a-topo line { stroke: var(--muted); stroke-width: 2.5; }
+.u5a-topo .vrf { stroke-dasharray: 3 5; stroke-width: 2; }
+.u5a-topo .imported { stroke: var(--amber); stroke-dasharray: 5 5; stroke-width: 2; }
+.u5a-topo circle { fill: var(--surface); stroke: var(--line); stroke-width: 2; }
+.u5a-topo .abr { stroke: var(--amber); }
+
+/* Segui una rete */
+.u5a-follow { min-width: 860px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.u5a-follow article { padding: 18px; border: 1px solid var(--line); border-top: 4px solid var(--tone); border-radius: 14px; background: var(--surface); }
+.u5a-follow article:nth-child(1) { --tone: var(--cyan); }
+.u5a-follow article:nth-child(2) { --tone: var(--purple); }
+.u5a-follow article:nth-child(3) { --tone: var(--green); }
+.u5a-follow h4 { margin: 0 0 4px; color: var(--tone); font: 900 12px var(--mono); }
+.u5a-follow h4 + small { display: block; margin-bottom: 14px; color: var(--muted); }
+.u5a-lsa { margin-bottom: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.u5a-lsa b { display: block; margin-bottom: 6px; color: var(--text); font: 900 13px var(--mono); }
+.u5a-lsa span { display: block; color: var(--muted); font: 12px/1.7 var(--mono); }
+.u5a-lsa.new { border-color: var(--tone); }
+.u5a-route { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 960px) { .u5a-split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .u5a-cli { padding: 14px; font-size: 11px; } .u5-scroll table { min-width: 620px; } .u5a-split .u5-scroll table { min-width: 0; } }
+@media print { .u5a-cli { white-space: pre-wrap; } .u5a-topo, .u5a-follow { min-width: 0; } }

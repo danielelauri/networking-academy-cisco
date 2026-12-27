@@ -59,6 +59,8 @@ h2 { margin-bottom: 12px; font-size: clamp(30px,4.2vw,49px); line-height: 1.12; 
 .open-unit { align-self: end; margin-top: 7px; color: var(--cyan); font: 800 11px var(--mono); }
 .map-card { border-color: color-mix(in srgb,var(--purple) 65%,var(--line)); }
 .featured { border-color: color-mix(in srgb,var(--cyan) 78%,var(--line)); background: linear-gradient(145deg,color-mix(in srgb,var(--cyan) 8%,var(--surface)),var(--surface)); }
+.branch-card { grid-column: 1 / -1; min-height: 0; border-style: dashed; border-color: color-mix(in srgb,var(--amber) 60%,var(--line)); }
+.branch-card .unit-number,.branch-card .unit-state { color: var(--amber); }
 .next-step { margin: 0 0 72px; padding: clamp(30px,5vw,54px); border: 1px dashed var(--purple); border-radius: 24px; background: color-mix(in srgb,var(--purple) 7%,var(--surface)); }
 .next-step p { max-width: 860px; }
 footer { min-height: 100px; padding: 30px 0; display: flex; justify-content: space-between; align-items: center; gap: 28px; border-top: 1px solid var(--line); color: var(--muted); font: 11px var(--mono); }
