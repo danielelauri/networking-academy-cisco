@@ -12,7 +12,7 @@
     } catch (_) {}
   </script>
   <link rel="stylesheet" href="assets/corso.css?v=3">
-  <link rel="stylesheet" href="assets/unita-01.css?v=2">
+  <link rel="stylesheet" href="assets/unita-01.css?v=3">
 </head>
 <body>
   <div class="page">
@@ -216,7 +216,7 @@
         <div class="cards-3">
           <article class="info-card" style="--accent: var(--green)"><div class="card-icon">#</div><h3>Ordine e affidabilità</h3><p>Ogni byte occupa logicamente una posizione nello spazio di sequenza. Il Sequence Number del segmento identifica il primo byte del payload; il riscontro indica normalmente la posizione del prossimo byte atteso.</p></article>
           <article class="info-card" style="--accent: var(--cyan)"><div class="card-icon">↔</div><h3>Controllo di flusso</h3><p>La finestra annunciata limita quanti dati il mittente può avere in volo rispetto alla capacità dichiarata dal ricevitore.</p></article>
-          <article class="info-card" style="--accent: var(--amber)"><div class="card-icon">⇣</div><h3>Controllo di congestione</h3><p>Meccanismi del mittente limitano il traffico in base ai segnali della rete. La congestion window non è un campo dell'header.</p></article>
+          <article class="info-card" style="--accent: var(--amber)"><div class="card-icon">⇣</div><h3>Controllo di congestione</h3><p>Meccanismi del mittente limitano il traffico in base ai segnali della rete. La congestion window non è un campo dell'header. Il meccanismo è nella <a href="#congestione">sezione 06</a>.</p></article>
         </div>
 
         <div class="core-insight"><strong>Affidabile non significa infallibile né istantaneo.</strong><br>TCP rileva perdite e corruzioni, ritrasmette e consegna in ordine oppure segnala un errore all'applicazione. Non può garantire che il server sia corretto, che la rete non si interrompa definitivamente o che una scadenza real-time venga rispettata.</div>
@@ -251,7 +251,12 @@
           <div class="table-cell"><strong>Perdita o riordino?</strong></div><div class="table-cell">Rilevazione, ritrasmissione e consegna ordinata.</div><div class="table-cell">Nessuna correzione fornita da UDP.</div>
           <div class="table-cell"><strong>Regola il mittente?</strong></div><div class="table-cell">Controllo di flusso e congestione.</div><div class="table-cell">La responsabilità è dell'applicazione.</div>
           <div class="table-cell"><strong>Overhead minimo?</strong></div><div class="table-cell">Header base di 20 byte, spesso con opzioni.</div><div class="table-cell">Header fisso di 8 byte.</div>
-          <div class="table-cell"><strong>Esempi tipici?</strong></div><div class="table-cell">Web tradizionale, posta, trasferimento file.</div><div class="table-cell">DNS, voce/video, telemetria; protocolli moderni possono aggiungere affidabilità sopra UDP.</div>
+          <div class="table-cell"><strong>Esempi tipici?</strong></div><div class="table-cell">Web tradizionale, posta, trasferimento file.</div><div class="table-cell">DNS, voce/video, telemetria; protocolli moderni come QUIC aggiungono affidabilità sopra UDP.</div>
+        </div>
+
+        <div class="cards-2">
+          <article class="info-card" style="--accent: var(--amber)"><div class="card-icon">QUIC</div><h3>Affidabilità costruita sopra UDP</h3><p>QUIC, standard dal 2021, è un nome e non una sigla. Trasporta HTTP/3, la versione più recente di Hypertext Transfer Protocol (HTTP). Viaggia dentro datagrammi User Datagram Protocol (UDP) e aggiunge ciò che UDP non offre: connessione, ritrasmissione, controllo di congestione e cifratura con Transport Layer Security (TLS).</p></article>
+          <article class="info-card" style="--accent: var(--purple)"><div class="card-icon">≠</div><h3>Che cosa risolve rispetto a TCP</h3><p>Transmission Control Protocol (TCP) consegna un solo flusso ordinato: se manca un segmento, tutto ciò che segue attende. QUIC gestisce più flussi indipendenti, quindi una perdita ferma soltanto quelli che avevano dati nel pacchetto perso. Per i router resta un normale datagramma UDP; firewall e strumenti di analisi vedono molto meno, perché quasi tutto è cifrato.</p></article>
         </div>
 
         <div class="core-insight"><strong>La scelta non è “sicuro contro veloce”.</strong><br>È una scelta di servizio: flusso affidabile gestito dal sistema operativo oppure datagrammi indipendenti controllati dall'applicazione. Prestazioni e sicurezza dipendono anche dal protocollo applicativo, dalla rete e dall'implementazione.</div>
@@ -327,6 +332,37 @@
           <article class="info-card" style="--accent: var(--green)"><div class="card-icon">ACK</div><h3>Riscontri cumulativi</h3><p>ACK 2.921 significa: “ho ricevuto in ordine tutto fino al byte 2.920; ora attendo 2.921”.</p></article>
           <article class="info-card" style="--accent: var(--coral)"><div class="card-icon">↻</div><h3>Ritrasmissione</h3><p>Il Retransmission Timeout (RTO) e i riscontri duplicati possono indicare una perdita. I dettagli esatti dipendono dagli algoritmi TCP implementati.</p></article>
         </div>
+
+        <div class="lab" id="congestione" style="scroll-margin-top: 90px">
+          <div class="figure-title"><strong>Approfondimento · Quando ritrasmettere peggiora le cose</strong><span>dal collasso del 1986 al controllo di congestione</span></div>
+          <p>Nell'ottobre 1986 la velocità fra il Lawrence Berkeley Laboratory e l'Università della California a Berkeley, distanti meno di 400 metri, scese da 32 Kbit/s a 40 bit/s. I collegamenti funzionavano: erano gli host a peggiorare la situazione, perché rispondevano a ogni perdita ritrasmettendo.</p>
+          <div class="math-line" aria-label="Circolo vizioso della congestione"><span class="math-token">coda piena</span> → <span class="math-token">datagrammi scartati</span> → <span class="math-token">tutti ritrasmettono</span> → <span class="math-token hot">coda ancora più piena</span></div>
+          <p>Nel 1988 Van Jacobson e Michael Karels descrissero la correzione. Oltre alla finestra annunciata dal ricevitore, il mittente Transmission Control Protocol (TCP) mantiene una <strong>congestion window (cwnd)</strong>, cioè la propria stima di quanto la rete può assorbire. I dati in volo non superano mai la minore delle due.</p>
+          <div class="cwnd-figure">
+            <svg viewBox="0 0 720 300" role="img" aria-label="Andamento della congestion window: raddoppia fino alla soglia di 16 segmenti, cresce di un segmento alla volta fino a 20, si dimezza a 10 dopo una perdita segnalata da riscontri duplicati, risale a 14, torna a 1 dopo la scadenza del timer e ricomincia.">
+              <line class="cwnd-axis" x1="60" y1="24" x2="60" y2="236"/><line class="cwnd-axis" x1="60" y1="236" x2="692" y2="236"/>
+              <text class="cwnd-label" x="50" y="225" text-anchor="end">1</text><text class="cwnd-label" x="50" y="144" text-anchor="end">10</text><text class="cwnd-label" x="50" y="54" text-anchor="end">20</text>
+              <text class="cwnd-label" x="60" y="16">cwnd, in segmenti</text><text class="cwnd-label" x="692" y="256" text-anchor="end">tempo, in round-trip time</text>
+              <path class="cwnd-threshold" d="M60 86H316M348 140H476M508 167H668"/>
+              <polyline class="cwnd-slow" points="60,221 92,212 124,194 156,158 188,86"/><polyline class="cwnd-avoid" points="188,86 220,77 252,68 284,59 316,50"/>
+              <polyline class="cwnd-drop" points="316,50 348,140"/><polyline class="cwnd-avoid" points="348,140 380,131 412,122 444,113 476,104"/>
+              <polyline class="cwnd-drop" points="476,104 508,221"/><polyline class="cwnd-slow" points="508,221 540,212 572,194 604,167"/><polyline class="cwnd-avoid" points="604,167 636,158 668,149"/>
+              <circle class="cwnd-loss" cx="316" cy="50" r="5"/><circle class="cwnd-loss" cx="476" cy="104" r="5"/>
+              <text class="cwnd-event" x="326" y="46">perdita: riscontri duplicati → si dimezza</text><text class="cwnd-event" x="486" y="100">timer scaduto → si riparte da 1</text>
+              <text class="cwnd-label" x="66" y="80">soglia</text>
+              <g transform="translate(60 284)"><line class="cwnd-slow" x1="0" y1="-4" x2="26" y2="-4"/><text class="cwnd-label" x="34" y="0">slow start</text><line class="cwnd-avoid" x1="150" y1="-4" x2="176" y2="-4"/><text class="cwnd-label" x="184" y="0">congestion avoidance</text><line class="cwnd-drop" x1="370" y1="-4" x2="396" y2="-4"/><text class="cwnd-label" x="404" y="0">riduzione</text><line class="cwnd-threshold" x1="510" y1="-4" x2="536" y2="-4"/><text class="cwnd-label" x="544" y="0">soglia</text></g>
+            </svg>
+          </div>
+          <p class="tuple-note">Legenda: cwnd = congestion window; soglia = slow start threshold (ssthresh); round-trip time = tempo di andata e ritorno. Valori illustrativi, comportamento secondo la RFC 5681: ripartire dalla metà invece che da 1 è un miglioramento successivo all'articolo del 1988. Gli stack reali partono di solito da più di un segmento, fino a circa dieci, e l'algoritmo CUBIC, oggi il più diffuso, usa una curva di crescita diversa.</p>
+        </div>
+
+        <div class="cards-3">
+          <article class="info-card" style="--accent: var(--green)"><div class="card-icon">×2</div><h3>Slow start</h3><p>Il mittente non conosce la capacità del percorso. Parte con poco e raddoppia la cwnd a ogni round-trip time, finché raggiunge la soglia o incontra una perdita. “Slow” descrive il punto di partenza, non la crescita.</p></article>
+          <article class="info-card" style="--accent: var(--cyan)"><div class="card-icon">+1</div><h3>Congestion avoidance</h3><p>Oltre la soglia si avvicina al limite con cautela: circa un segmento in più a ogni round-trip time. I riscontri fanno da orologio: un segmento nuovo entra quando uno vecchio è uscito dalla rete.</p></article>
+          <article class="info-card" style="--accent: var(--coral)"><div class="card-icon">÷2</div><h3>Reazione alla perdita</h3><p>TCP interpreta la perdita come congestione. Con i riscontri duplicati la rete consegna ancora qualcosa: la cwnd si dimezza. Se scade il Retransmission Timeout (RTO) non arriva più nulla: si riparte da un segmento.</p></article>
+        </div>
+
+        <div class="core-insight"><strong>A rallentare è l'host, non il router.</strong><br>Il router può soltanto scartare o marcare i datagrammi; è TCP, agli estremi, a ridurre la velocità. Per questo il rimedio del 1988 si installò aggiornando i computer, senza cambiare la rete. Ha però due limiti: una perdita dovuta a un guasto o a un collegamento radio disturbato viene scambiata per congestione, e un'applicazione su User Datagram Protocol (UDP) che non si regola da sola continua a trasmettere. L'<a href="unita-04-router-rib-fib-cef.html#code">Unità 4</a> mostra che cosa accade nella coda del router.</div>
       </section>
 
       <section id="rete">
@@ -396,6 +432,11 @@
           <div class="gloss-item"><dt>ACK</dt><dd>Acknowledgment — riscontro; in TCP indica il prossimo numero di sequenza atteso.</dd></div>
           <div class="gloss-item"><dt>SYN</dt><dd>Synchronize — flag TCP usato per avviare una connessione e sincronizzare i numeri di sequenza.</dd></div>
           <div class="gloss-item"><dt>RTO</dt><dd>Retransmission Timeout — scadenza oltre la quale TCP può ritrasmettere dati non confermati.</dd></div>
+          <div class="gloss-item"><dt>cwnd</dt><dd>Congestion window — limite ai dati in volo stimato dal mittente TCP; non compare nell'header.</dd></div>
+          <div class="gloss-item"><dt>ssthresh</dt><dd>Slow start threshold — soglia oltre la quale la cwnd smette di raddoppiare e cresce lentamente.</dd></div>
+          <div class="gloss-item"><dt>RTT</dt><dd>Round-Trip Time — tempo di andata e ritorno fra invio di un segmento e arrivo del suo riscontro.</dd></div>
+          <div class="gloss-item"><dt>CUBIC</dt><dd>Algoritmo di controllo di congestione predefinito nei principali sistemi operativi; il nome deriva dalla funzione cubica.</dd></div>
+          <div class="gloss-item"><dt>QUIC</dt><dd>Protocollo di trasporto cifrato, con più flussi indipendenti, sopra UDP; è un nome, non una sigla.</dd></div>
           <div class="gloss-item"><dt>DNS</dt><dd>Domain Name System — sistema distribuito di risoluzione dei nomi; spesso usa UDP, ma può usare anche TCP.</dd></div>
           <div class="gloss-item"><dt>FTP</dt><dd>File Transfer Protocol — protocollo applicativo di trasferimento file basato su TCP.</dd></div>
           <div class="gloss-item"><dt>API</dt><dd>Application Programming Interface — interfaccia software; le API dei socket collegano applicazione e stack di rete.</dd></div>
@@ -443,6 +484,9 @@
           <details><summary>8. Usare <code>connect()</code> su un socket UDP rende UDP equivalente a TCP?</summary><p>No. Fissa un peer predefinito e consente al sistema operativo di filtrare o associare più comodamente i datagrammi, ma non introduce handshake TCP, flusso affidabile, ordine, riscontri o ritrasmissioni.</p></details>
           <details><summary>9. Un segmento TCP viene perso nel backbone MPLS: chi decide di ritrasmetterlo?</summary><p>Lo stack TCP dell'host mittente, quando riscontri duplicati o la scadenza del Retransmission Timeout indicano la perdita. I router P e PE non ritrasmettono i segmenti del cliente: la rete offre un servizio best effort e l'affidabilità si realizza agli estremi.</p></details>
           <details><summary>10. Chi sceglie la porta sorgente quando un browser si collega alla porta 443 di un server?</summary><p>Il sistema operativo del client, che assegna una porta effimera libera al momento del <code>connect()</code>. La porta 443 è invece fissata da chi configura il server. Se lungo il percorso un Customer Edge esegue PAT, il server vedrà la porta scelta dal dispositivo NAT, non quella originale.</p></details>
+          <details><summary>11. Il ricevitore annuncia una finestra ampia, ma il trasferimento resta lento. Che cosa può limitarlo?</summary><p>La congestion window del mittente. I dati in volo non superano la minore fra la finestra annunciata, che protegge il ricevitore, e la cwnd, che protegge la rete. Se il percorso perde datagrammi, la cwnd resta bassa anche con un ricevitore libero.</p></details>
+          <details><summary>12. Perché TCP reagisce in modo diverso ai riscontri duplicati e alla scadenza del timer?</summary><p>I riscontri duplicati dicono che altri segmenti stanno arrivando: la rete è congestionata ma funziona, quindi basta dimezzare la cwnd. La scadenza del Retransmission Timeout indica che non torna più nulla: il mittente riparte da un segmento.</p></details>
+          <details><summary>13. Un browser usa HTTP/3. Un router ordinario lungo il percorso deve conoscere QUIC per inoltrare il traffico?</summary><p>No. Vede un datagramma Internet Protocol che contiene User Datagram Protocol e lo inoltra come gli altri. Connessione, ritrasmissioni e controllo di congestione di QUIC si svolgono fra i due estremi.</p></details>
         </div>
       </section>
 
@@ -459,6 +503,11 @@
         <a href="https://www.rfc-editor.org/info/rfc1122">RFC 1122 — Requirements for Internet Hosts</a> ·
         <a href="https://www.rfc-editor.org/info/rfc6691">RFC 6691 — TCP Options and Maximum Segment Size</a> ·
         <a href="https://www.rfc-editor.org/info/rfc7323">RFC 7323 — TCP Extensions for High Performance</a> ·
+        <a href="https://ee.lbl.gov/papers/congavoid.pdf">Jacobson e Karels, 1988 — Congestion Avoidance and Control</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc5681">RFC 5681 — TCP Congestion Control</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc9438">RFC 9438 — CUBIC</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc9000">RFC 9000 — QUIC</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc9114">RFC 9114 — HTTP/3</a> ·
         <a href="https://www.rfc-editor.org/info/rfc8200">RFC 8200 — Internet Protocol, Version 6</a> ·
         <a href="https://www.rfc-editor.org/info/rfc5737">RFC 5737 — IPv4 Address Blocks for Documentation</a>
       </div>

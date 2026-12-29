@@ -12,7 +12,7 @@
     } catch (_) {}
   </script>
   <link rel="stylesheet" href="assets/corso.css?v=3">
-  <link rel="stylesheet" href="assets/unita-03.css?v=2">
+  <link rel="stylesheet" href="assets/unita-03.css?v=3">
 </head>
 <body>
   <div class="page">
@@ -191,6 +191,8 @@
           <div class="table-cell"><strong>MAC sorgente, MAC destinazione e FCS</strong></div><div class="table-cell">Hop-by-hop</div><div class="table-cell">Vengono sostituiti con la nuova trama del collegamento d'uscita.</div>
           <div class="table-cell"><strong>Payload di trasporto</strong></div><div class="table-cell">End-to-end</div><div class="table-cell">Un router IP ordinario non ricompone il flusso TCP e non consegna i dati all'applicazione.</div>
         </div>
+        <div class="callout" id="nat" style="scroll-margin-top: 90px"><strong>Quando l'indirizzo cambia: Network Address Translation (NAT).</strong> Negli anni Novanta gli indirizzi Internet Protocol version 4 (IPv4) cominciavano a scarseggiare. NAT, descritta nel 1994 come rimedio <em>a breve termine</em>, permette a reti diverse di riusare gli stessi indirizzi privati, per esempio <code>10.0.0.0/8</code>. Si colloca sul bordo della rete, non nei router del core, e agisce su ogni datagramma: in uscita sostituisce la sorgente privata con un indirizzo pubblico, al ritorno esegue la sostituzione inversa. Con Port Address Translation (PAT) molti host condividono un solo indirizzo pubblico, distinti dalla porta.</div>
+        <div class="callout"><strong>Il prezzo di NAT.</strong> Il dispositivo deve ricordare ogni traduzione: se perde quello stato, le connessioni si interrompono. Un host interno non è raggiungibile dall'esterno senza una regola esplicita, e le applicazioni che scrivono indirizzi nei propri dati richiedono un aiuto (Unità 1). NAT nasconde gli indirizzi, ma non sostituisce un firewall. Non crea nuovi indirizzi: rinvia l'esaurimento, che Internet Protocol version 6 (IPv6) affronta con 128 bit.</div>
       </section>
 
       <section id="prefisso">
@@ -219,6 +221,19 @@
           <article class="info-card" style="--accent: var(--purple)"><div class="card-icon">D·E</div><h3>Multicast e riservati</h3><p>Classe D: 224–239, cioè <code>224.0.0.0/4</code>, riservata al multicast; non ha una parte di rete e una di host. Classe E: 240–255, sperimentale. Il blocco 127 è riservato al loopback.</p></article>
           <article class="info-card" style="--accent: var(--amber)"><div class="card-icon">CIDR</div><h3>Perché oggi conta il prefisso</h3><p>Il CIDR ha reso esplicita la lunghezza del prefisso: <code>10.20.20.0/24</code> è una /24 anche se il primo ottetto è di classe A. Le classi restano nel linguaggio comune, nelle domande d’esame e nel comportamento di alcuni comandi.</p></article>
         </div>
+        <div class="lab" id="aggregazione" style="scroll-margin-top: 90px">
+          <div class="figure-title"><strong>Perché le classi non bastavano più</strong><span>un'organizzazione con 1.000 host, all'inizio degli anni Novanta</span></div>
+          <div class="compare-table" aria-label="Confronto fra classe B, quattro classi C e un prefisso CIDR per mille host">
+            <div class="table-head">Scelta</div><div class="table-head">Indirizzi per gli host</div><div class="table-head">Conseguenza</div>
+            <div class="table-cell"><strong>Una classe B (/16)</strong></div><div class="table-cell">65.534</div><div class="table-cell">Una sola rotta, ma oltre 64.000 indirizzi sprecati. Le classi B stavano finendo.</div>
+            <div class="table-cell"><strong>Quattro classi C (/24)</strong></div><div class="table-cell">4 × 254 = 1.016</div><div class="table-cell">Poco spreco, ma quattro rotte in ogni router di Internet.</div>
+            <div class="table-cell"><strong>Un prefisso CIDR /22</strong></div><div class="table-cell">1.022</div><div class="table-cell">Dimensione adatta e una sola rotta.</div>
+          </div>
+          <p><strong>Classless Inter-Domain Routing (CIDR)</strong>, del 1993, risolve insieme due problemi: assegna blocchi della misura giusta e permette l'<strong>aggregazione</strong>, cioè annunciare più reti contigue con il solo prefisso che hanno in comune.</p>
+          <div class="math-line" aria-label="Quattro prefissi /26 aggregati in un prefisso /24"><span class="math-token">203.0.113.0/26</span> + <span class="math-token">203.0.113.64/26</span> + <span class="math-token">203.0.113.128/26</span> + <span class="math-token">203.0.113.192/26</span> = <span class="math-token hot">203.0.113.0/24</span></div>
+          <p>I primi 24 bit sono uguali in tutte e quattro le reti; i due bit successivi assumono tutti i valori possibili, 00, 01, 10 e 11. Il blocco /24 è quindi completo.</p>
+        </div>
+        <div class="callout"><strong>Che cosa CIDR non risolve.</strong> Non aggiunge indirizzi: usa meglio i 32 bit esistenti. L'aggregazione funziona bene solo se le reti sono contigue e si trovano dietro lo stesso punto della rete. Inoltre un prefisso più specifico, se qualcuno lo annuncia, continua a vincere sull'aggregato per il Longest-Prefix Match (LPM). CIDR agisce sulle rotte, non sul datagramma, che non contiene alcuna maschera. L'<a href="unita-08-bgp.html#aggregazione">Unità 8</a> mostra come si annuncia un aggregato con Border Gateway Protocol (BGP).</div>
         <div class="callout"><strong>Multicast: uno verso molti, una sola copia per collegamento.</strong> Un datagramma IPv4 multicast ha come destinazione un gruppo, non un host. La sorgente invia un solo flusso e la rete lo replica soltanto dove ci sono ricevitori: per raggiungere molte destinazioni è il metodo più efficiente, perché non moltiplica le copie come l’unicast e non coinvolge tutti come il broadcast. Lo stesso meccanismo permette di distribuire contemporaneamente più flussi a gruppi diversi. Il multicast risparmia banda; un contenuto video può richiederne molta, ma non per colpa del multicast. Anche Open Shortest Path First (OSPF) usa due gruppi multicast locali, <code>224.0.0.5</code> e <code>224.0.0.6</code> (Unità 5). Come la rete sa dove replicare, con Internet Group Management Protocol (IGMP), Reverse Path Forwarding (RPF) e il gruppo <code>239.1.1.1</code> del Cliente Blu, è il tema dell’<a href="unita-13-multicast.html">Unità 13</a>.</div>
       </section>
 
@@ -322,6 +337,7 @@
           <div class="gloss-item"><dt>IP</dt><dd>Internet Protocol — protocollo di indirizzamento e inoltro fra reti.</dd></div>
           <div class="gloss-item"><dt>IPv4 / IPv6</dt><dd>Internet Protocol version 4 / version 6 — versioni con indirizzi rispettivamente da 32 e 128 bit.</dd></div>
           <div class="gloss-item"><dt>CIDR</dt><dd>Classless Inter-Domain Routing — indirizzamento e aggregazione basati su prefissi di lunghezza esplicita.</dd></div>
+          <div class="gloss-item"><dt>Aggregazione</dt><dd>Annuncio di più reti contigue con il solo prefisso che hanno in comune; riduce il numero di rotte.</dd></div>
           <div class="gloss-item"><dt>Classi A–E</dt><dd>Indirizzamento classful storico: la classe, letta dal primo ottetto, fissava la lunghezza della rete; la classe D è il multicast.</dd></div>
           <div class="gloss-item"><dt>Multicast</dt><dd>Consegna da una sorgente a un gruppo di ricevitori, con replica solo dove serve; IPv4 usa <code>224.0.0.0/4</code>.</dd></div>
           <div class="gloss-item"><dt>IGMP / RPF</dt><dd>Internet Group Management Protocol / Reverse Path Forwarding — iscrizione di un host a un gruppo multicast / controllo che il flusso arrivi dal verso della sorgente; sviluppati nell'Unità 13.</dd></div>
@@ -335,6 +351,7 @@
           <div class="gloss-item"><dt>ACL</dt><dd>Access Control List — elenco di regole che filtra il traffico in base a indirizzi, protocollo e porte.</dd></div>
           <div class="gloss-item"><dt>ECMP</dt><dd>Equal-Cost Multi-Path — distribuzione del traffico su più percorsi di pari costo, spesso tramite hash su indirizzi e porte.</dd></div>
           <div class="gloss-item"><dt>NAT</dt><dd>Network Address Translation — traduzione di indirizzi, e spesso porte, eseguita da un dispositivo intermedio.</dd></div>
+          <div class="gloss-item"><dt>PAT</dt><dd>Port Address Translation — forma di NAT in cui molti host condividono un indirizzo pubblico, distinti dalla porta.</dd></div>
           <div class="gloss-item"><dt>DNS</dt><dd>Domain Name System — sistema distribuito di risoluzione dei nomi.</dd></div>
           <div class="gloss-item"><dt>PMTUD</dt><dd>Path MTU Discovery — scoperta di una dimensione adatta all'intero percorso.</dd></div>
           <div class="gloss-item"><dt>LPM</dt><dd>Longest-Prefix Match — scelta del prefisso corrispondente più lungo.</dd></div>
@@ -375,6 +392,8 @@
           <details><summary>11. Un frammento IPv4 si perde lungo il percorso: che cosa deve ritrasmettere il mittente TCP?</summary><p>L'intero segmento TCP. La destinazione non riesce a ricomporre il datagramma IP e lo scarta, quindi TCP non riceve il segmento. Il mittente se ne accorge dai riscontri mancanti e ritrasmette il segmento in un nuovo datagramma IP, che verrà frammentato di nuovo se la MTU del percorso resta insufficiente.</p></details>
           <details><summary>12. Quale classe IPv4 usa solo il primo ottetto per la rete e lascia tre ottetti agli host?</summary><p>La classe A, con primo ottetto da 1 a 126 e maschera implicita /8. La classe D, spesso inserita fra le opzioni, non ha parte di host: è il multicast.</p></details>
           <details><summary>13. Fra «richiede molta banda», «consegna più flussi contemporaneamente», «pesa sulla sorgente senza toccare i ricevitori» e «è il modo più efficiente per raggiungere più ricevitori», quali due frasi descrivono il multicast IPv4?</summary><p>Consegna più flussi contemporaneamente ed è il modo più efficiente per raggiungere più ricevitori. Il multicast fa risparmiare banda, e non scarica il lavoro sulla sorgente: la sorgente invia una copia e la rete la replica.</p></details>
+          <details><summary>14. Le reti <code>203.0.113.64/26</code> e <code>203.0.113.128/26</code> sono contigue. Si possono aggregare in un solo /25?</summary><p>No. Il /25 che contiene la prima è <code>203.0.113.0/25</code>, quello che contiene la seconda è <code>203.0.113.128/25</code>. Essere vicine non basta: devono condividere tutti i bit del nuovo prefisso. Il primo blocco che le comprende entrambe è <code>203.0.113.0/24</code>, che però include altre due reti.</p></details>
+          <details><summary>15. Dietro un dispositivo con PAT, un host interno apre una connessione verso un server. Perché il server non potrebbe aprirne una verso l'host?</summary><p>La traduzione nasce quando l'host invia il primo datagramma. Il server conosce soltanto l'indirizzo pubblico e la porta di quella connessione; per una connessione nuova il dispositivo non ha alcuna voce che indichi l'host interno, a meno di una regola configurata in anticipo.</p></details>
         </div>
       </section>
 
@@ -394,6 +413,10 @@
         <a href="https://www.rfc-editor.org/info/rfc4963">RFC 4963 — IPv4 Reassembly Errors at High Data Rates</a> ·
         <a href="https://www.rfc-editor.org/info/rfc1858">RFC 1858 — Security Considerations for IP Fragment Filtering</a> ·
         <a href="https://www.rfc-editor.org/info/rfc4632">RFC 4632 — CIDR</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc1519">RFC 1519 — CIDR, 1993</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc1631">RFC 1631 — The IP Network Address Translator, 1994</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc3022">RFC 3022 — Traditional NAT</a> ·
+        <a href="https://www.rfc-editor.org/info/rfc1918">RFC 1918 — Address Allocation for Private Internets</a> ·
         <a href="https://www.rfc-editor.org/info/rfc5737">RFC 5737 — IPv4 Address Blocks for Documentation</a> ·
         <a href="https://www.rfc-editor.org/info/rfc8200">RFC 8200 — IPv6 Specification</a> ·
         <a href="https://www.iana.org/assignments/protocol-numbers/">IANA — Protocol Numbers</a>

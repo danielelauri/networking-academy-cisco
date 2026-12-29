@@ -110,6 +110,20 @@ input[type="range"] { width: 100%; accent-color: var(--green); }
 .message.lost.active { border-color: var(--coral); text-decoration: line-through; color: var(--coral); }
 .sequence-status { min-height: 74px; margin-top: 16px; padding: 16px 18px; border-left: 4px solid var(--green); background: var(--surface); color: var(--muted); }
 .sequence-status strong { display: block; color: var(--green); }
+.lab > p { color: var(--muted); }
+.lab > p strong { color: var(--text); }
+.lab + .cards-3 { margin-top: 0; }
+.cwnd-figure { margin: 22px 0 6px; overflow-x: auto; }
+.cwnd-figure svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.cwnd-axis { stroke: var(--line); stroke-width: 1.5; }
+.cwnd-label { fill: var(--muted); font: 11px var(--mono); }
+.cwnd-event { fill: var(--coral); font: 700 11px var(--mono); }
+.cwnd-slow, .cwnd-avoid, .cwnd-drop, .cwnd-threshold { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cwnd-slow { stroke: var(--green); }
+.cwnd-avoid { stroke: var(--cyan); }
+.cwnd-drop { stroke: var(--coral); stroke-dasharray: 3 6; }
+.cwnd-threshold { stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 7 5; }
+.cwnd-loss { fill: var(--coral); }
 .scope-topology { min-width: 900px; display: grid; grid-template-columns: repeat(10, minmax(62px, 1fr)); gap: 6px; align-items: center; padding: 24px 4px 8px; }
 .scope-node { position: relative; min-height: 82px; display: grid; place-items: center; padding: 8px 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--muted); text-align: center; font-size: 9px; }
 .scope-node:not(:last-child)::after { content: ""; position: absolute; left: calc(100% + 1px); top: 50%; width: 7px; border-top: 2px solid var(--line); }

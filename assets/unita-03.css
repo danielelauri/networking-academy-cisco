@@ -82,6 +82,11 @@ html[data-theme="light"] .f-payload { --field-bg: #d4e1f7; --field-color: #1f4c8
 .hop-detail > div:last-child { border-right: 0; }
 .hop-detail small { display: block; color: var(--muted); font: 9px var(--mono); text-transform: uppercase; }
 .hop-detail b { color: var(--blue); font: 800 11px/1.45 var(--mono); }
+.lab > p { color: var(--muted); }
+.lab > p strong { color: var(--text); }
+.math-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; color: var(--muted); }
+.math-token { padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: 11px var(--mono); }
+.math-token.hot { border-color: var(--blue); color: var(--blue); }
 .route-table { min-width: 780px; display: grid; grid-template-columns: 1.2fr .65fr 1fr .8fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .route-cell { padding: 13px 15px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 11px var(--mono); }
 .route-cell:nth-child(4n) { border-right: 0; }
