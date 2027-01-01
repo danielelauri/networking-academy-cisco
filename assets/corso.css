@@ -61,6 +61,11 @@ button[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
 .closing { margin-top: 72px; padding: 54px; border: 1px solid var(--cyan); border-radius: 26px; }
 .sources { color: var(--muted); font-size: 12px; }
 footer { display: flex; justify-content: space-between; gap: 20px; padding: 34px 0; color: var(--muted); font: 11px var(--mono); }
+/* Legende e note sotto le figure: staccate dal disegno, in monospazio piccolo.
+   Il selettore con "p" prevale sulle vecchie regole .figure-note / .uN-hero-legend dei CSS di unità. */
+p.figure-note, p.tuple-note, p[class$="-hero-legend"] { margin-top: 30px; color: var(--muted); font: 12px/1.7 var(--mono); }
+p.figure-note:last-child, p.tuple-note:last-child { margin-bottom: 0; }
+p.figure-note b, p.figure-note strong, p[class$="-hero-legend"] b { color: var(--text); }
 h1, h2, h3 { line-height: 1.16; }
 /* Avanzamento nel percorso (unità 0-13): ogni pagina imposta --progress = (N+1)/14. */
 .progress { display: flex; align-items: center; gap: 9px; white-space: nowrap; font: 10px var(--mono); letter-spacing: .04em; }
