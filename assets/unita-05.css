@@ -179,6 +179,12 @@ footer { padding: 24px 0; border-top: 1px solid var(--line); font: 10px var(--mo
 .u5-voices span { display: block; margin-top: 3px; color: var(--muted); font-size: 14px; }
 @media (max-width: 700px) { .u5-voices { grid-template-columns: minmax(0, 1fr); } }
 .u5-scroll + ol, #lsa ol, #spf ol { max-width: 900px; padding-left: 24px; color: var(--muted); }
+#spf .u5-history { max-width: 900px; margin: 22px 0 26px; padding: 0; list-style: none; }
+.u5-history li { padding: 16px 0; display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 18px; border-top: 1px solid var(--line); }
+.u5-history span { color: var(--cyan); font: 900 15px/1.6 var(--mono); }
+.u5-history b { display: block; margin-bottom: 4px; color: var(--text); }
+.u5-history p { margin: 0; color: var(--muted); font-size: 15px; }
+@media (max-width: 700px) { .u5-history li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 .u5-types td:first-child strong { display: block; color: var(--cyan); font: 900 18px var(--mono); }
 .u5-area-table { min-width: 860px; margin: 0; }
 .u5-area-table .yes { color: var(--green); font-weight: 750; }
