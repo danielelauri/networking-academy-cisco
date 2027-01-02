@@ -106,6 +106,41 @@ button[aria-pressed="true"] { background: color-mix(in srgb, var(--cyan) 8%, tra
 .sources { padding: 28px 0; font-size: 13px; }
 .sources strong { color: var(--text); }
 footer { padding: 24px 0; border-top: 1px solid var(--line); font: 10px var(--mono); }
+/* Esempi di tabelle: blocchi di comandi, tabelle di lettura, ricerca e adiacenza. */
+.u4-sub { margin: 46px 0 12px; font-size: 24px; scroll-margin-top: 84px; }
+.u4-sub.first { margin-top: 0; }
+.u4-sub code { font-size: .9em; }
+.u4-cli { max-width: 100%; margin: 0; padding: 20px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--s1); color: var(--text); font: 12.5px/1.8 var(--mono); }
+.u4-cli code { font: inherit; color: inherit; }
+.u4-cli b { color: var(--cyan); }
+.u4-cli b.warn { color: var(--amber); }
+.u4-cli i { font-style: normal; }
+.u4-cli .d, .u4-bytes .d b { color: var(--blue); }
+.u4-cli .o, .u4-bytes .o b { color: var(--green); }
+.u4-cli .t, .u4-bytes .t b { color: var(--amber); }
+.u4-scroll { margin: 24px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+.u4-table { width: 100%; border-collapse: collapse; }
+.u4-table th { padding: 12px 16px; background: var(--s3); color: var(--cyan); font: 900 10px var(--mono); text-align: left; text-transform: uppercase; }
+.u4-table td { padding: 12px 16px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--muted); font-size: 14px; vertical-align: top; }
+.u4-table td strong { color: var(--text); }
+.u4-table td:first-child { color: var(--text); }
+.u4-table.two td:first-child { width: 34%; }
+.u4-bytes { display: grid; grid-template-columns: 6fr 6fr 3.4fr; gap: 10px; margin-top: 16px; }
+.u4-bytes > div { padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--s1); color: var(--muted); font-size: 13px; }
+.u4-bytes b { display: block; font: 900 13px var(--mono); }
+.u4-bytes span { display: block; font: 10px var(--mono); }
+.u4-share { display: grid; grid-template-columns: 1fr 56px 1.2fr; align-items: center; }
+.u4-prefixes { display: grid; gap: 8px; }
+.u4-prefixes code { padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--s1); font-size: 12px; }
+.u4-share .adj-box code { font-size: 12px; line-height: 1.8; }
+.u4-sub + .cards-2 { margin-top: 20px; }
+.u4-deep { margin-top: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--s1); }
+.u4-deep > div { padding: 2px 20px 8px; color: var(--muted); }
+.u4-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 18px; }
+.u4-steps > div { padding: 13px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.u4-steps b { display: block; color: var(--cyan); font: 900 10px var(--mono); }
+.u4-steps .hit { border-color: var(--green); }
+.u4-steps .hit b { color: var(--green); }
 @media(max-width:850px) {
   .hero { grid-template-columns: 1fr; }
   .section-head { grid-template-columns: 1fr; }
@@ -122,6 +157,11 @@ footer { padding: 24px 0; border-top: 1px solid var(--line); font: 10px var(--mo
   h1 { font-size: 42px; }
   .router-body { grid-template-columns: 1fr; }
   .router-core { margin: auto; }
+  .u4-bytes, .u4-share, .u4-steps { grid-template-columns: 1fr; }
+  .u4-share .adj-arrow { transform: rotate(90deg); padding: 8px 0; }
+  .u4-table { min-width: 560px; }
+  .u4-table.two { min-width: 0; }
+  .u4-table td code { overflow-wrap: anywhere; }
   .figure { padding: 18px; }
   .closing { padding: 28px; }
   footer { flex-direction: column; }
